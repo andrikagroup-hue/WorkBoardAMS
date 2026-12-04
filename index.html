@@ -1179,6 +1179,34 @@ body.editor-fullscreen-open { overflow: hidden; }
 .prio-med { font-size: 10px; padding: 1px 6px; border-radius: 6px; background: #FEF3C7; color: #92400E; }
 .prio-low { font-size: 10px; padding: 1px 6px; border-radius: 6px; background: #D8E8E6; color: #1F4443; }
 .todo-due { font-size: 10px; color: var(--text3); }
+/* Team To Do board */
+.todo-people-summary { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 14px; }
+.todo-pill { font-size:11.5px; padding:5px 10px; border-radius:999px; background:var(--surface,#fff); border:1px solid var(--border); color:var(--text2); cursor:pointer; }
+.todo-pill b { color:#C2410C; margin-left:3px; }
+.todo-pill-total { background:#FFF4E5; border-color:#F6C58F; color:#9A3412; font-weight:700; cursor:default; }
+.todo-people { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; align-items:start; }
+.todo-person-card { background:var(--surface,#fff); border:1px solid var(--border); border-radius:var(--radius,12px); overflow:hidden; scroll-margin-top:80px; }
+.todo-person-card.all-clear { opacity:.8; }
+.todo-person-head { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border); background:rgba(31,68,67,0.04); }
+.todo-avatar { width:28px; height:28px; border-radius:50%; background:#1F4443; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; }
+.todo-person-name { font-weight:700; font-size:13.5px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.todo-person-count { font-size:11px; padding:3px 8px; border-radius:999px; background:#E6F4EA; color:#1E7A3A; font-weight:600; white-space:nowrap; }
+.todo-person-count.has-open { background:#FDECEC; color:#B42318; }
+.todo-person-body { padding:6px 10px 10px; }
+.todo-row { display:flex; align-items:flex-start; gap:9px; padding:8px 2px; border-bottom:1px dashed var(--border); }
+.todo-row:last-child { border-bottom:none; }
+.todo-row .todo-check { margin-top:1px; flex:none; }
+.todo-row .todo-check[disabled] { opacity:.4; cursor:not-allowed; }
+.todo-row-main { flex:1; min-width:0; }
+.todo-row-text { font-size:13px; line-height:1.35; word-break:break-word; }
+.todo-row.is-done .todo-row-text { text-decoration:line-through; color:var(--text3); }
+.todo-row-meta { display:flex; gap:8px; align-items:center; margin-top:3px; font-size:10.5px; }
+.todo-by { color:var(--text3); }
+.todo-row .todo-row-actions { display:flex; gap:8px; color:var(--text3); font-size:14px; flex:none; }
+.todo-row .todo-row-actions i { cursor:pointer; }
+.todo-empty-line { font-size:12px; color:var(--text3); padding:8px 2px; }
+.todo-done-toggle { margin-top:6px; font-size:11px; background:none; border:none; color:var(--accent,#1F4443); cursor:pointer; padding:4px 0; text-decoration:underline; }
+@media (max-width:560px){ .todo-people { grid-template-columns:1fr; } }
 .todo-del { background: none; border: none; color: var(--text3); cursor: pointer; padding: 2px; font-size: 14px; line-height: 1; }
 .todo-del:hover { color: var(--danger); }
 
@@ -4742,6 +4770,10 @@ document.addEventListener('click', function (e) {
           <button class="nav-sub-item" id="nsub-mom" onclick="switchPanel('mom',this)">
             <i class="ti ti-notes"></i> Minutes of Meeting
           </button>
+          <button class="nav-sub-item" id="nsub-todo" onclick="switchPanel('todo',this)">
+            <i class="ti ti-checkbox"></i> To Do
+            <span class="nav-badge badge-red" id="badge-todo">0</span>
+          </button>
         </div>
       </div>
 
@@ -4771,10 +4803,6 @@ document.addEventListener('click', function (e) {
           <button class="nav-sub-item" id="nsub-notes" onclick="switchPanel('notes',this)">
             <i class="ti ti-notes"></i> Notes
             <span class="nav-badge badge-blue" id="badge-notes">0</span>
-          </button>
-          <button class="nav-sub-item" id="nsub-todo" onclick="switchPanel('todo',this)">
-            <i class="ti ti-checkbox"></i> To Do
-            <span class="nav-badge badge-blue" id="badge-todo">0</span>
           </button>
           <button class="nav-sub-item" id="nsub-notepad" onclick="switchPanel('notepad',this)">
             <i class="ti ti-notebook"></i> Notepad
@@ -6132,46 +6160,30 @@ ALTER TABLE logbook_entries
         <div class="module-premium-hero theme-green">
           <div class="module-premium-icon"><i class="ti ti-list-check"></i></div>
           <div class="module-premium-copy">
-            <div class="module-premium-eyebrow">Personal execution</div>
+            <div class="module-premium-eyebrow">Team tasks</div>
             <div class="module-premium-title">To Do</div>
-            <div class="module-premium-sub">Keep private tasks simple, visible, and easy to finish.</div>
+            <div class="module-premium-sub">Assign a task to someone, they tick Done when it's finished.</div>
           </div>
         </div>
-        <div style="background:#E8F1EF;border:1px solid #A8CAC6;border-radius:var(--radius);padding:8px 12px;margin-bottom:12px;font-size:11.5px;color:#1F4443;display:flex;align-items:center;gap:6px">
-          🔒 <strong>Private To Do</strong> — Only you can see your own task list.
-        </div>
         <div class="todo-toolbar">
-          <input id="todo-input" placeholder="Add new task..." oninput="autosaveTodoDraft()" onkeydown="if(event.key==='Enter')addTodo()" />
+          <input id="todo-input" placeholder="What needs to be done?" oninput="autosaveTodoDraft()" onkeydown="if(event.key==='Enter')addTodo()" />
+          <input id="todo-assign" list="todo-team-list" placeholder="Assign to..." style="max-width:170px" oninput="autosaveTodoDraft()" />
+          <datalist id="todo-team-list"></datalist>
           <select id="todo-prio" onchange="autosaveTodoDraft()">
-            <option value="high">High Priority</option>
+            <option value="high">High</option>
             <option value="med" selected>Medium</option>
             <option value="low">Low</option>
-          </select>
-          <input id="todo-due" type="date" title="Deadline" onchange="autosaveTodoDraft()" />
-          <input id="todo-assign" placeholder="Assigned to..." style="max-width:140px" oninput="autosaveTodoDraft()" />
-          <select id="todo-privacy" title="Who can view this data" style="display:none">
-            <option value="false">🌐 Public</option>
-            <option value="true" selected>🔒 Privat</option>
           </select>
           <span class="draft-status" id="draft-status-todo"></span>
           <button class="btn-sm" id="todo-cancel-btn" onclick="discardTodoDraftAndReset()" style="display:none">Cancel Edit</button>
           <button class="btn-sm btn-primary" id="todo-save-btn" onclick="addTodo()">Add</button>
         </div>
 
-        <div class="todo-month-picker">
-          <input type="month" id="todo-month-input" onchange="renderTodoDashboard(todoCache)" />
-          <button class="btn-sm" onclick="document.getElementById('todo-month-input').value=todayStr().substring(0,7);renderTodoDashboard(todoCache)">This Month</button>
-          <span style="font-size:10.5px;color:var(--text3)">*only tasks with a deadline date are included in this report</span>
-        </div>
-
         <div id="todo-dashboard">
-          <div class="todo-summary" id="todo-summary">
-            <div class="loading-msg" style="grid-column:1/-1"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading tasks...</div>
+          <div class="todo-people-summary" id="todo-summary">
+            <div class="loading-msg"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading tasks...</div>
           </div>
-          <div class="todo-weeks" id="todo-weeks"></div>
-          <div class="todo-week-tables" id="todo-week-tables"></div>
-          <div class="todo-nodate-title" id="todo-nodate-title" style="display:none">Tasks Without Deadline</div>
-          <div class="todo-week-tables" id="todo-nodate"></div>
+          <div class="todo-people" id="todo-people"></div>
         </div>
 
         <div class="todo-list" id="todo-search-list" style="display:none"></div>
@@ -12245,16 +12257,15 @@ setInterval(()=>{ if(document.hidden)return; if(currentPanel==='focus')renderTod
 // ── TO DO ──────────────────────────────────
 async function renderTodo() {
   let _td;
-  try { ({data:_td} = await withTimeout(sb.from('todos').select('*').order('due_date', { ascending: true }).limit(500))); }
+  try { ({data:_td} = await withTimeout(sb.from('todos').select('*').order('created_at', { ascending: true }).limit(1000))); }
   catch(e) { document.getElementById('todo-summary').innerHTML='<div class="empty-msg" style="color:#e53e3e;grid-column:1/-1">⚠️ '+e.message+'</div>'; return; }
-  const all = applyOwner(_td);
+  const all = _td || [];
   todoCache = all;
 
-  const pending = all.filter(t => !t.is_done).length;
+  const me = String(getUser()||'').trim().toLowerCase();
+  const pending = all.filter(t => !t.is_done && String(t.assigned_to||'').trim().toLowerCase() === me).length;
   document.getElementById('badge-todo').textContent = pending;
-
-  const monthInput = document.getElementById('todo-month-input');
-  if (monthInput && !monthInput.value) monthInput.value = todayStr().substring(0,7);
+  loadTodoTeamList();
 
   displayTodo(all);
   reapplyPanelSearch('todo');
@@ -12277,112 +12288,58 @@ function displayTodo(list) {
   else renderTodoDashboard(todoCache);
 }
 
-// Dashboard laporan mingguan: kartu ringkasan + donut per minggu + tabel tugas per minggu
-function renderTodoDashboard(all) {
-  const monthInput = document.getElementById('todo-month-input');
-  const ym = monthInput.value || todayStr().substring(0,7);
-  const monthTasks = all.filter(t => t.due_date && t.due_date.substring(0,7) === ym);
-
-  const total = monthTasks.length;
-  const completed = monthTasks.filter(t => t.is_done).length;
-  const notCompleted = total - completed;
-  const rate = total ? Math.round((completed / total) * 100) : 0;
-  const monthLabel = monthNamesID[parseInt(ym.split('-')[1], 10) - 1] || '-';
-
-  document.getElementById('todo-summary').innerHTML = `
-    <div class="todo-stat-card"><div class="todo-stat-label">MONTH</div><div class="todo-stat-value">${monthLabel}</div></div>
-    <div class="todo-stat-card"><div class="todo-stat-label">TOTAL TASKS</div><div class="todo-stat-value">${total}</div></div>
-    <div class="todo-stat-card todo-stat-done"><div class="todo-stat-label">COMPLETED</div><div class="todo-stat-value">${completed}</div></div>
-    <div class="todo-stat-card todo-stat-pending"><div class="todo-stat-label">NOT COMPLETED</div><div class="todo-stat-value">${notCompleted}</div></div>
-    <div class="todo-stat-card todo-stat-rate">
-      <div class="todo-stat-label">COMPLETION RATE</div>
-      <div class="todo-rate-value">${rate}%</div>
-      <div class="todo-rate-bar"><div class="todo-rate-fill" style="width:${rate}%"></div></div>
-    </div>`;
-
-  if (!total) {
-    document.getElementById('todo-weeks').innerHTML = '<div class="empty-msg">No tasks with a deadline this month yet.</div>';
-    document.getElementById('todo-week-tables').innerHTML = '';
-    renderTodoNoDate(all);
-    return;
-  }
-
-  const weeks = {1:[],2:[],3:[],4:[],5:[]};
-  monthTasks.forEach(t => {
-    const day = parseInt(t.due_date.split('-')[2], 10);
-    const w = day <= 7 ? 1 : day <= 14 ? 2 : day <= 21 ? 3 : day <= 28 ? 4 : 5;
-    weeks[w].push(t);
-  });
-  const activeWeeks = Object.keys(weeks).filter(w => weeks[w].length > 0);
-
-  document.getElementById('todo-weeks').innerHTML = activeWeeks.map(w => {
-    const arr = weeks[w];
-    const c = arr.filter(t => t.is_done).length;
-    const nc = arr.length - c;
-    const pct = arr.length ? Math.round((c / arr.length) * 100) : 0;
-    return `
-      <div class="todo-week-card">
-        <div class="todo-week-mini"><span>DONE</span><strong>${c}</strong></div>
-        <div class="todo-week-mini todo-week-mini-alt"><span>OPEN</span><strong>${nc}</strong></div>
-        <div class="todo-donut" style="background:conic-gradient(var(--accent) 0% ${pct}%, #E4E1F0 ${pct}% 100%)">
-          <div class="todo-donut-hole">${pct}%</div>
-        </div>
-        <div class="todo-week-label">WEEK ${w}</div>
-      </div>`;
-  }).join('');
-
-  document.getElementById('todo-week-tables').innerHTML = activeWeeks.map(w => {
-    const arr = weeks[w].slice().sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
-    return `
-      <div class="todo-week-table">
-        <table>
-          <thead><tr><th>Task</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            ${arr.map(t => `
-              <tr>
-                <td>${escHtml(t.text || '')}</td>
-                <td><span class="todo-status-badge ${t.is_done ? 'status-done' : 'status-pending'}" onclick="toggleTodo('${t.id}',${t.is_done})">${t.is_done ? 'Done' : 'Not Done'}</span></td>
-                <td>
-                  <span class="todo-row-actions">
-                    <i class="ti ti-pencil" onclick="editTodo('${t.id}')" title="Edit"></i>
-                    <i class="ti ti-x" onclick="delTodo('${t.id}')" title="Delete"></i>
-                  </span>
-                </td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>`;
-  }).join('');
-
-  renderTodoNoDate(all);
+// Team To Do board: one card per assignee, open tasks first, done tasks folded.
+const todoOpenDone = {};
+function todoPersonKey(name){ return String(name||'').trim().toLowerCase() || '~unassigned'; }
+function todoCanToggle(t){
+  const me=String(getUser()||'').trim().toLowerCase();
+  return isOwner() || String(t.created_by||'').trim().toLowerCase()===me || String(t.assigned_to||'').trim().toLowerCase()===me;
 }
-
-// Tasks with no deadline date — shown separately, not tied to any month/week
-function renderTodoNoDate(all) {
-  const noDate = all.filter(t => !t.due_date).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
-  const titleEl = document.getElementById('todo-nodate-title');
-  const boxEl = document.getElementById('todo-nodate');
-  if (!noDate.length) { titleEl.style.display = 'none'; boxEl.innerHTML = ''; return; }
-  titleEl.style.display = '';
-  boxEl.innerHTML = `
-    <div class="todo-week-table" style="grid-column:span 2;justify-self:start;max-width:640px;width:100%">
-      <table>
-        <thead><tr><th>Task</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-          ${noDate.map(t => `
-            <tr>
-              <td>${escHtml(t.text || '')}</td>
-              <td><span class="todo-status-badge ${t.is_done ? 'status-done' : 'status-pending'}" onclick="toggleTodo('${t.id}',${t.is_done})">${t.is_done ? 'Done' : 'Not Done'}</span></td>
-              <td>
-                <span class="todo-row-actions">
-                  <i class="ti ti-pencil" onclick="editTodo('${t.id}')" title="Edit"></i>
-                  <i class="ti ti-x" onclick="delTodo('${t.id}')" title="Delete"></i>
-                </span>
-              </td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>`;
+function todoCanEdit(t){ return isOwner() || String(t.created_by||'').trim()===String(getUser()||'').trim(); }
+function todoRowHtml(t){
+  const tog=todoCanToggle(t), ed=todoCanEdit(t);
+  const by=t.created_by?`<span class="todo-by">from ${escHtml(t.created_by)}</span>`:'';
+  return `<div class="todo-row${t.is_done?' is-done':''}">
+    <button class="todo-check${t.is_done?' checked':''}" ${tog?`onclick="toggleTodo('${t.id}',${t.is_done})"`:'disabled title="Only the assignee or creator can tick this"'} aria-label="${t.is_done?'Mark not done':'Mark done'}">${t.is_done?'<i class="ti ti-check" style="font-size:11px"></i>':''}</button>
+    <div class="todo-row-main"><div class="todo-row-text">${escHtml(stripTodoInternalMarkers(t.text||''))}</div>
+      <div class="todo-row-meta"><span class="${prioClass[t.priority]||'prio-med'}">${prioLabel[t.priority]||'Medium'}</span>${by}</div></div>
+    ${ed?`<span class="todo-row-actions"><i class="ti ti-pencil" onclick="editTodo('${t.id}')" title="Edit"></i><i class="ti ti-x" onclick="delTodo('${t.id}')" title="Delete"></i></span>`:''}
+  </div>`;
+}
+function renderTodoDashboard(all) {
+  const groups = {};
+  (all||[]).forEach(t => {
+    const k=todoPersonKey(t.assigned_to);
+    if(!groups[k]) groups[k]={name:k==='~unassigned'?'Unassigned':String(t.assigned_to).trim(),open:[],done:[]};
+    (t.is_done?groups[k].done:groups[k].open).push(t);
+  });
+  const prioRank={high:0,med:1,low:2};
+  const keys=Object.keys(groups).sort((a,b)=>(groups[b].open.length-groups[a].open.length)||groups[a].name.localeCompare(groups[b].name));
+  const totalOpen=(all||[]).filter(t=>!t.is_done).length;
+  const summary=document.getElementById('todo-summary');
+  const people=document.getElementById('todo-people');
+  if(!keys.length){ summary.innerHTML=''; people.innerHTML='<div class="empty-msg">No tasks yet. Add one above and assign it to someone.</div>'; return; }
+  summary.innerHTML=`<span class="todo-pill todo-pill-total">${totalOpen} not done</span>`+keys.filter(k=>groups[k].open.length).map(k=>`<span class="todo-pill" onclick="document.getElementById('todo-person-${k.replace(/[^a-z0-9]/g,'_')}')?.scrollIntoView({behavior:'smooth',block:'start'})">${escHtml(groups[k].name)} <b>${groups[k].open.length}</b></span>`).join('');
+  people.innerHTML=keys.map(k=>{
+    const g=groups[k];
+    g.open.sort((a,b)=>(prioRank[a.priority]??1)-(prioRank[b.priority]??1)||(a.created_at||'').localeCompare(b.created_at||''));
+    g.done.sort((a,b)=>(b.done_at||b.created_at||'').localeCompare(a.done_at||a.created_at||''));
+    const showDone=!!todoOpenDone[k];
+    const initial=(g.name||'?').trim().charAt(0).toUpperCase();
+    return `<div class="todo-person-card${g.open.length?'':' all-clear'}" id="todo-person-${k.replace(/[^a-z0-9]/g,'_')}">
+      <div class="todo-person-head"><span class="todo-avatar">${escHtml(initial)}</span><span class="todo-person-name">${escHtml(g.name)}</span>
+        <span class="todo-person-count ${g.open.length?'has-open':''}">${g.open.length?g.open.length+' not done':'All done ✓'}</span></div>
+      <div class="todo-person-body">${g.open.length?g.open.map(todoRowHtml).join(''):'<div class="todo-empty-line">Nothing pending 🎉</div>'}
+        ${g.done.length?`<button class="todo-done-toggle" onclick="todoOpenDone['${k.replace(/'/g,"\\'")}']=!todoOpenDone['${k.replace(/'/g,"\\'")}'];renderTodoDashboard(todoCache)">${showDone?'Hide':'Show'} done (${g.done.length})</button>${showDone?g.done.map(todoRowHtml).join(''):''}`:''}
+      </div></div>`;
+  }).join('');
+}
+async function loadTodoTeamList(){
+  const dl=document.getElementById('todo-team-list'); if(!dl) return;
+  let names=[];
+  try{ const {data}=await sb.rpc('workboard_team_names'); names=(data||[]).map(r=>r.full_name||r).filter(Boolean); }catch(e){}
+  (todoCache||[]).forEach(t=>{ if(t.assigned_to&&!names.some(n=>n.trim().toLowerCase()===t.assigned_to.trim().toLowerCase())) names.push(t.assigned_to.trim()); });
+  dl.innerHTML=names.map(n=>`<option value="${escHtml(n)}"></option>`).join('');
 }
 
 // List rata biasa — dipakai waktu search/filter global aktif di panel To Do
@@ -12402,8 +12359,7 @@ function renderTodoFlatList(all) {
       </div>
       <div class="todo-meta">
         <span class="${prioClass[t.priority]}">${prioLabel[t.priority]}</span>
-        ${t.due_date ? `<span class="todo-due">${escHtml(t.due_date)}</span>` : ''}
-        <span style="font-size:10px;color:var(--color-text-tertiary)">${t.is_private ? '🔒 ' : ''}${escHtml(t.created_by || '')}</span>
+        <span style="font-size:10px;color:var(--color-text-tertiary)">${escHtml(t.created_by || '')}</span>
       </div>
       <button class="todo-del" onclick="editTodo('${t.id}')" aria-label="Edit" title="Edit"><i class="ti ti-pencil" aria-hidden="true"></i></button>
       <button class="todo-del" onclick="delTodo('${t.id}')" aria-label="Delete"><i class="ti ti-x" aria-hidden="true"></i></button>
@@ -12416,7 +12372,6 @@ function autosaveTodoDraft() {
   saveDraftSnapshot(currentTodoDraftScope(), {
     text: document.getElementById('todo-input').value,
     priority: document.getElementById('todo-prio').value,
-    dueDate: document.getElementById('todo-due').value,
     assignedTo: document.getElementById('todo-assign').value
   }, 'todo');
 }
@@ -12425,7 +12380,6 @@ function restoreTodoDraft() {
   if (!d) { setDraftStatus('todo', ''); return; }
   document.getElementById('todo-input').value = d.text || '';
   document.getElementById('todo-prio').value = d.priority || 'med';
-  document.getElementById('todo-due').value = d.dueDate || '';
   document.getElementById('todo-assign').value = d.assignedTo || '';
   setDraftStatus('todo', 'Draft restored ✓');
 }
@@ -12445,14 +12399,13 @@ async function addTodo() {
   const editableFields = {
     text,
     priority: document.getElementById('todo-prio').value,
-    due_date: document.getElementById('todo-due').value || null,
-    assigned_to: document.getElementById('todo-assign').value || null
+    assigned_to: document.getElementById('todo-assign').value.trim() || null
   };
   let error;
   if (editingTodoId) {
     ({ error } = await sb.from('todos').update(editableFields).eq('id', editingTodoId));
   } else {
-    ({ error } = await sb.from('todos').insert({ ...editableFields, is_private: true, created_by: getUser() }));
+    ({ error } = await sb.from('todos').insert({ ...editableFields, is_private: false, created_by: getUser() }));
   }
   if (error) return alert('Failed: ' + error.message);
   clearDraft(currentTodoDraftScope(), 'todo');
@@ -12467,9 +12420,7 @@ function editTodo(id) {
   editingTodoId = id;
   document.getElementById('todo-input').value = t.text || '';
   document.getElementById('todo-prio').value = t.priority || 'med';
-  document.getElementById('todo-due').value = t.due_date || '';
   document.getElementById('todo-assign').value = t.assigned_to || '';
-  document.getElementById('todo-privacy').value = t.is_private ? 'true' : 'false';
   document.getElementById('todo-save-btn').textContent = 'Update';
   document.getElementById('todo-cancel-btn').style.display = 'inline-block';
   restoreTodoDraft();
@@ -12480,9 +12431,7 @@ function resetTodoForm() {
   editingTodoId = null;
   document.getElementById('todo-input').value = '';
   document.getElementById('todo-prio').value = 'med';
-  document.getElementById('todo-due').value = '';
   document.getElementById('todo-assign').value = '';
-  document.getElementById('todo-privacy').value = 'true';
   document.getElementById('todo-save-btn').textContent = 'Add';
   document.getElementById('todo-cancel-btn').style.display = 'none';
 }
@@ -13868,9 +13817,9 @@ function toggleNavGroup(groupId) {
 // Open the nav-group that contains the given panel id
 function openNavGroupForPanel(panelId) {
   const map = {
-    schedule: 'ng-daily', logbook: 'ng-daily', mom: 'ng-daily',
+    schedule: 'ng-daily', logbook: 'ng-daily', mom: 'ng-daily', todo: 'ng-daily',
     portfolio: 'ng-projects', tracker: 'ng-projects', kanban: 'ng-projects', gantt: 'ng-projects', matrix: 'ng-projects', recurring: 'ng-projects',
-    notes: 'ng-tasks', todo: 'ng-tasks', notepad: 'ng-tasks',
+    notes: 'ng-tasks', notepad: 'ng-tasks',
     chat: 'ng-comm',
     absen: 'ng-hr', adminleave: 'ng-hr',
     result: 'ng-reports',
@@ -16609,6 +16558,7 @@ restoreTodoDraft();
           <button class="mobile-hub-item" onclick="mobileHubNavigate('schedule')"><i class="ti ti-calendar-event"></i><span>Daily Schedule<small>Plan appointments and time</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('logbook')"><i class="ti ti-book"></i><span>Logbook<small>Record what happened today</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('todo')"><i class="ti ti-checkbox"></i><span>To Do<small>Team tasks by person</small></span></button>
         </div>
       </div>
     </div>
@@ -16617,7 +16567,6 @@ restoreTodoDraft();
         <div class="mobile-hub-label">Personal</div>
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('notes')"><i class="ti ti-notes"></i><span>Notes<small>Private reference notes</small></span></button>
-          <button class="mobile-hub-item" onclick="mobileHubNavigate('todo')"><i class="ti ti-checkbox"></i><span>To Do<small>Full task list</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('notepad')"><i class="ti ti-notebook"></i><span>Notepad<small>Long-form writing</small></span></button>
         </div>
       </div>
