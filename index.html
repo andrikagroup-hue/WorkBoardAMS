@@ -7390,6 +7390,7 @@ async function switchPanel(id, el) {
     document.getElementById('chat-wrap')?.classList.remove('mobile-show-thread');
   }
   if (id === 'result' && !hasManagementAccess()) { alert('Management Report is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
+  if ((id === 'links' || id === 'passvault') && !isOwner()) { id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'adminusers' && !isOwner()) { alert('Users & Access is available only to Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'adminleave' && !hasManagementAccess()) { alert('Leave Management is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'brain' || id === 'followup') {
@@ -17521,6 +17522,15 @@ function applyAdminVisibility() {
   if (reportDesktop) reportDesktop.style.display = canReport ? 'block' : 'none';
   const reportMobile = document.getElementById('bn-core-report');
   if (reportMobile) reportMobile.style.display = canReport ? 'flex' : 'none';
+  // Fitur pribadi (All Links, Password Manager, Work Alarm) — khusus Owner
+  const linksGroup = document.getElementById('ng-links');
+  if (linksGroup) linksGroup.style.display = owner ? '' : 'none';
+  document.querySelectorAll('.mobile-hub-item[onclick*="mobileHubNavigate(\'links\')"], .mobile-hub-item[onclick*="mobileHubNavigate(\'passvault\')"]')
+    .forEach(el => { el.style.display = owner ? '' : 'none'; });
+  const alarmBtn = document.getElementById('workBreakAlarm_btn');
+  if (alarmBtn) alarmBtn.style.display = owner ? '' : 'none';
+  const alarmCard = document.getElementById('today-alarm-card');
+  if (alarmCard) alarmCard.style.display = owner ? '' : 'none';
 }
 
 // Kumpulkan semua nama unik dari berbagai tabel di Supabase
@@ -19778,6 +19788,7 @@ function initWorkBreakAlarm() {
 
   // ── UI Modal ───────────────────────────────────────
   window.workBreakAlarm_openModal = function () {
+    if (typeof isOwner === 'function' && !isOwner()) return;
     _load();
     document.getElementById('workBreakAlarm_toggle').checked = prefs.on;
     document.getElementById('workBreakAlarm_statusLabel').textContent = prefs.on ? 'ON' : 'OFF';
