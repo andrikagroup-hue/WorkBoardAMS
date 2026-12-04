@@ -7368,7 +7368,7 @@ let chatPollInterval = null;
 function startChatPolling() {
   if (chatPollInterval) return;
   chatPollInterval = setInterval(async () => {
-    if (currentPanel !== 'chat' || !chatChannelsLoaded) return;
+    if (document.hidden || currentPanel !== 'chat' || !chatChannelsLoaded) return;
     try {
       await loadChatChannels();
       await Promise.all([refreshChatChannelUnreadMap(), refreshChatPresenceMap()]);
@@ -11695,12 +11695,47 @@ function showAfterDonePrompt(title, context={}) {
   document.body.appendChild(box);
 }
 
+// ============================================================
+// HEMAT KUOTA SUPABASE (Des 2026)
+// Foto absen disimpan sebagai teks panjang di database. Dulu tiap
+// auto-refresh ikut menarik foto → egress jebol (14 GB/bulan).
+// Sekarang data absen diambil TANPA foto, dan foto diambil sekali
+// saja lalu disimpan di cache browser.
+// ============================================================
+const ATT_COLS_LITE = 'id,user_name,tanggal,clock_in,clock_out,status,terlambat_menit,lat_in,lng_in,lat_out,lng_out,keterangan,created_at';
+const _attPhotoCache = {};
+async function attachAttendancePhotos(rows) {
+  const list = (Array.isArray(rows) ? rows : [rows]).filter(r => r && r.id);
+  // Ambil foto hanya untuk baris yang belum pernah diambil, atau yang baru clock-out
+  const need = list.filter(r => {
+    const c = _attPhotoCache[r.id];
+    return !c || c.outKey !== (r.clock_out || null);
+  }).map(r => r.id);
+  if (need.length) {
+    try {
+      const { data } = await withTimeout(sb.from('attendance').select('id,foto_in,foto_out').in('id', need));
+      const byId = {};
+      (data || []).forEach(p => { byId[p.id] = p; });
+      list.forEach(r => {
+        if (!need.includes(r.id)) return;
+        const p = byId[r.id] || {};
+        _attPhotoCache[r.id] = { foto_in: p.foto_in || null, foto_out: p.foto_out || null, outKey: r.clock_out || null };
+      });
+    } catch (e) { /* foto gagal dimuat — data absen tetap tampil */ }
+  }
+  list.forEach(r => {
+    const c = _attPhotoCache[r.id];
+    if (c) { r.foto_in = c.foto_in; r.foto_out = c.foto_out; }
+  });
+  return rows;
+}
+
 async function renderTodayAttendanceSummary(){
   const card=document.getElementById('today-attendance-card'); if(!card)return;
   const user=getUser(), today=todayStr();
   try{
     const [{data,error},{data:leaveData}]=await Promise.all([
-      withTimeout(sb.from('attendance').select('*').eq('user_name',user).eq('tanggal',today).order('created_at',{ascending:false}).limit(1).maybeSingle()),
+      withTimeout(sb.from('attendance').select(ATT_COLS_LITE).eq('user_name',user).eq('tanggal',today).order('created_at',{ascending:false}).limit(1).maybeSingle()),
       withTimeout(sb.from('leave_requests').select('*').eq('user_name',user).eq('status','approved').lte('dari_tanggal',today).gte('sampai_tanggal',today).order('created_at',{ascending:false}).limit(1).maybeSingle()).catch(()=>({data:null}))
     ]);
     if(error && (error.code==='42P01'||String(error.message||'').includes('does not exist'))){ card.innerHTML=`<div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">Setup required</div></div><div class="today-mini-actions"><button class="btn-sm" onclick="switchPanel('absen',document.getElementById('nsub-absen'))">Open</button></div>`; return; }
@@ -11938,7 +11973,7 @@ async function todayOpen(src,id){
   if(src==='portfolio'){await switchProjectView('portfolio',document.getElementById('nsub-projects')); setTimeout(()=>{openPortfolioForm(id); if(todayFindItem(src,id)?._kind==='portfolio-noaction')document.getElementById('portfolio-next-action')?.focus();},80);}
 }
 
-setInterval(()=>{ if(currentPanel==='focus')renderTodayFocus(); if(currentPanel==='followup')renderFollowUpCenter(); },60000);
+setInterval(()=>{ if(document.hidden)return; if(currentPanel==='focus')renderTodayFocus(); if(currentPanel==='followup')renderFollowUpCenter(); },60000);
 
 // ── TO DO ──────────────────────────────────
 async function renderTodo() {
@@ -12465,7 +12500,7 @@ async function renderManagementReport() {
       withTimeout(sb.from('logbook_entries').select('*').gte('entry_date',range.start).lte('entry_date',range.end).order('entry_date',{ascending:false}).order('created_at',{ascending:false}),15000),
       withTimeout(sb.from('time_plan_tracker').select('*'),15000).catch(error=>({data:[],error})),
       withTimeout(sb.from('project_portfolio').select('*').order('updated_at',{ascending:false}),15000).catch(error=>({data:[],error})),
-      withTimeout(sb.from('attendance').select('*').gte('tanggal',range.start).lte('tanggal',range.end).order('tanggal'),15000).catch(error=>({data:[],error})),
+      withTimeout(sb.from('attendance').select(ATT_COLS_LITE).gte('tanggal',range.start).lte('tanggal',range.end).order('tanggal'),15000).catch(error=>({data:[],error})),
       withTimeout(sb.from('todos').select('*'),15000).catch(error=>({data:[],error})),
       withTimeout(sb.from('leave_requests').select('*').eq('status','approved').lte('dari_tanggal',range.end).gte('sampai_tanggal',range.start),15000).catch(error=>({data:[],error}))
     ]);
@@ -12719,7 +12754,7 @@ async function renderResult() {
     sb.from('project_portfolio').select('*'),
     sb.from('logbook_entries').select('*').gte('entry_date', firstDay).lte('entry_date', lastDay),
     sb.from('todos').select('*'),
-    sb.from('attendance').select('*').gte('tanggal', firstDay).lte('tanggal', lastDay).order('tanggal'),
+    sb.from('attendance').select(ATT_COLS_LITE).gte('tanggal', firstDay).lte('tanggal', lastDay).order('tanggal'),
     sb.from('leave_requests').select('*').eq('status','approved').lte('dari_tanggal', lastDay).gte('sampai_tanggal', firstDay)
   ]);
 
@@ -16980,8 +17015,9 @@ async function renderAbsenToday() {
   try {
     // Cek tabel ada atau tidak
     const { data, error } = await withTimeout(
-      sb.from('attendance').select('*').eq('user_name', user).eq('tanggal', today).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      sb.from('attendance').select(ATT_COLS_LITE).eq('user_name', user).eq('tanggal', today).order('created_at', { ascending: false }).limit(1).maybeSingle()
     );
+    if (data) await attachAttendancePhotos(data);
 
     if (error && (error.code === '42P01' || error.message?.includes('does not exist'))) {
       // Tabel belum ada — tampilkan setup banner
@@ -17286,11 +17322,12 @@ async function renderAbsenRekap() {
       const [yy, mm] = monthValue.split('-').map(Number);
       displayPeriod = new Date(yy, mm - 1, 1).toLocaleDateString('id-ID', { month:'long', year:'numeric' });
     } else {
-      let q = sb.from('attendance').select('*').eq('tanggal', filterDate).order('clock_in', {ascending: true});
+      let q = sb.from('attendance').select(ATT_COLS_LITE).eq('tanggal', filterDate).order('clock_in', {ascending: true});
       if (filterStatus && !['izin','sakit','cuti'].includes(filterStatus)) q = q.eq('status', filterStatus);
       const { data, error } = await withTimeout(q);
       if (error) throw error;
       attData = data || [];
+      await attachAttendancePhotos(attData);
       const { data: leaves, error: leaveErr } = await withTimeout(
         sb.from('leave_requests').select('*').eq('status', 'approved').lte('dari_tanggal', filterDate).gte('sampai_tanggal', filterDate)
       );
@@ -19353,11 +19390,18 @@ function exportAbsenToPDF() {
 }
 // Auto-refresh rekap absensi setiap 30 detik saat panel absen aktif
 setInterval(() => {
+  if (document.hidden) return; // hemat kuota: tab tidak dilihat, tidak usah refresh
   if (currentPanel === 'absen') {
     renderAbsenToday();
     renderAbsenRekap();
   }
 }, 30000);
+// Saat tab dibuka lagi, langsung segarkan panel yang aktif
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (currentPanel === 'focus') renderTodayFocus();
+  else if (currentPanel === 'absen') { renderAbsenToday(); renderAbsenRekap(); }
+});
 
 // ============================================================
 // ONLINE PRESENCE — siapa yang sedang buka WorkBoard
