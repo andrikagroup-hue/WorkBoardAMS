@@ -3944,6 +3944,38 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-chat .chat-compose textarea { background:#fff; border-radius:15px; }
 #panel-chat .chat-bubble { border-radius:16px; box-shadow:0 5px 12px rgba(45,58,54,.045); }
 
+/* ---------- Tracker (clean) ---------- */
+#panel-tracker .pt-clean-stats { background:none; border:none; padding:0; margin-bottom:14px; }
+#panel-tracker .pt-clean-stats .tracker-visual-inner { padding:0; }
+#panel-tracker .tracker-cards { margin:0; }
+#panel-tracker .tracker-quick-add { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+.pt-add-grid { display:grid; grid-template-columns:minmax(220px,2.2fr) minmax(140px,1fr) minmax(150px,1fr) auto; gap:12px; align-items:end; }
+.pt-add-grid label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; min-width:0; }
+.pt-add-grid input { height:42px; padding:0 12px; font-size:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); text-transform:none; letter-spacing:0; font-weight:400; width:100%; box-sizing:border-box; }
+.pt-add-grid .btn-sm { height:42px; padding:0 20px; font-size:14px; }
+#panel-tracker .tracker-more-details { margin-top:10px; }
+#panel-tracker .tracker-more-details summary { font-size:12.5px; color:var(--text3); cursor:pointer; }
+.pt-table-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.pt-table-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--border); }
+.pt-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.pt-tab { border:none; background:none; padding:8px 12px; border-radius:9px; font-size:14px; font-weight:600; color:var(--text3); cursor:pointer; }
+.pt-tab span { font-size:12px; background:var(--bg2,#F1EFEA); border-radius:999px; padding:1px 7px; margin-left:4px; }
+.pt-tab.active { background:#1F4443; color:#fff; } .pt-tab.active span { background:rgba(255,255,255,.2); color:#fff; }
+#panel-tracker .pt-filter-row { display:flex; gap:8px; margin:0; padding:0; background:none; border:none; flex-wrap:nowrap; }
+#panel-tracker .pt-filter-row .global-search { width:200px; height:36px; font-size:13px; }
+#panel-tracker .pt-filter-row .global-filter { height:36px; font-size:13px; }
+#panel-tracker .pt-all-table-wrap { overflow-x:auto; }
+#panel-tracker .pt-all-table-wrap table { width:100%; font-size:14px; margin:0; border:none; }
+#panel-tracker .pt-all-table-wrap th { font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); background:var(--bg2,#F6F4EF); padding:10px 14px; white-space:nowrap; }
+#panel-tracker .pt-all-table-wrap td { padding:12px 14px; vertical-align:middle; font-size:14px !important; }
+#panel-tracker .pt-all-table-wrap td:first-child { font-weight:700; min-width:180px; }
+#panel-tracker .pt-all-table-wrap th:nth-child(6), #panel-tracker .pt-all-table-wrap td:nth-child(6),
+#panel-tracker .pt-all-table-wrap th:nth-child(7), #panel-tracker .pt-all-table-wrap td:nth-child(7),
+#panel-tracker .pt-all-table-wrap th:nth-child(10), #panel-tracker .pt-all-table-wrap td:nth-child(10) { display:none; }
+#panel-tracker .pt-all-table-wrap td:nth-child(9) { font-size:13px !important; color:var(--text2); }
+#panel-tracker .status-pill { white-space:nowrap; font-size:12.5px; }
+@media (max-width:760px){ .pt-add-grid { grid-template-columns:1fr 1fr; } .pt-add-main { grid-column:1/-1; } .pt-add-grid .btn-sm { grid-column:1/-1; } #panel-tracker .pt-filter-row .global-search { width:100%; } }
+
 /* ---------- Report (tabs) ---------- */
 .rp-top { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg,14px); padding:14px 16px 0; margin-bottom:14px; }
 .rp-title-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
@@ -5655,8 +5687,8 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
           <div class="module-premium-icon"><i class="ti ti-target-arrow"></i></div>
           <div class="module-premium-copy">
             <div class="module-premium-eyebrow">Execution focus</div>
-            <div class="module-premium-title">Project Tracker</div>
-            <div class="module-premium-sub">See what deserves attention now and keep project execution moving.</div>
+            <div class="module-premium-title">Tracker</div>
+            <div class="module-premium-sub">Add a project, set who handles it and when it is due, then update its status.</div>
           </div>
         </div>
         <div id="tracker-migration-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#92400e">
@@ -5665,13 +5697,12 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
         </div>
 
         <!-- ADHD Focus: one project is visible before the visual overview -->
-        <div class="tracker-focus-card" id="pt-focus-card">
+        <div class="tracker-focus-card" id="pt-focus-card" style="display:none">
           <div class="loading-msg"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Choosing one project...</div>
         </div>
 
         <!-- Visual dashboard is preserved; on mobile it can be collapsed -->
-        <details class="tracker-visual-details" id="tracker-visual-overview" open>
-          <summary>▾ Visual Overview</summary>
+        <div class="tracker-visual-details pt-clean-stats" id="tracker-visual-overview">
           <div class="tracker-visual-inner">
             <div class="tracker-cards" id="tracker-stats">
               <div class="stat-card"><div class="stat-label">Active Projects</div><div class="stat-val">—</div></div>
@@ -5680,7 +5711,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
               <div class="stat-card"><div class="stat-label">Overall Progress</div><div class="stat-val">—</div></div>
             </div>
 
-            <div class="tracker-progress-wrap">
+            <div class="tracker-progress-wrap" style="display:none">
               <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2)">
                 <span>Overall Tasks Completed</span>
                 <span id="tracker-progress-label">0%</span>
@@ -5688,7 +5719,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
               <div class="tracker-progress-track"><div class="tracker-progress-fill" id="tracker-progress-fill" style="width:0%"></div></div>
             </div>
 
-            <div class="tracker-charts-grid">
+            <div class="tracker-charts-grid" style="display:none">
               <div class="tchart-card">
                 <div class="tchart-title">Status Summary</div>
                 <div id="tracker-status-chart"></div>
@@ -5702,7 +5733,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
               </div>
             </div>
           </div>
-        </details>
+        </div>
 
         <div id="pt-migration-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#92400e">
           ⚠️ <strong>Setup required:</strong> The <code>time_plan_tracker</code> table does not exist yet. Run the seed SQL in Supabase SQL Editor, then refresh this page.
@@ -5710,18 +5741,15 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
 
         <!-- Capture first; details are optional -->
         <div class="tracker-quick-add" id="pt-quick-add">
-          <div class="tracker-quick-head">
-            <div class="tracker-quick-title">＋ Quick Add Project</div>
-            <span style="font-size:10.5px;color:var(--text3)">Capture first. Organize later.</span>
-          </div>
-          <div class="tracker-quick-row">
-            <input id="pt-new-subject" placeholder="What needs to happen?" onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectRow()}" />
-            <button class="btn-sm btn-primary" id="pt-save-btn" onclick="addProjectRow()"><i class="ti ti-plus"></i> Add Project</button>
+          <div class="pt-add-grid">
+            <label class="pt-add-main">Project<input id="pt-new-subject" placeholder="e.g. Register e-proc AirNav" onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectRow()}" /></label>
+            <label>PIC<input id="pt-new-assignment" placeholder="Who handles it" /></label>
+            <label>Due<input id="pt-new-due" type="date" title="Due Date" /></label>
+            <button class="btn-sm btn-primary" id="pt-save-btn" onclick="addProjectRow()"><i class="ti ti-plus"></i> Add</button>
           </div>
           <details class="tracker-more-details" id="pt-new-more">
-            <summary>▸ Add more details</summary>
+            <summary>More options (priority, category, start date, notes)</summary>
             <div class="form-row">
-              <input id="pt-new-assignment" placeholder="Assignment / PIC" />
               <select id="pt-new-priority" title="Priority">
                 <option value="low">🟢 Low</option>
                 <option value="medium" selected>🟡 Medium</option>
@@ -5753,8 +5781,6 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
               <input id="pt-new-schedule" placeholder="Schedule duration" />
               <label style="font-size:11px;color:var(--text2);align-self:center">Start:</label>
               <input id="pt-new-start" type="date" title="Start Date" />
-              <label style="font-size:11px;color:var(--text2);align-self:center">Due:</label>
-              <input id="pt-new-due" type="date" title="Due Date" />
               <input id="pt-new-notes" placeholder="Notes..." style="flex:2" />
               <select id="pt-new-privacy" title="Who can view this data">
                 <option value="false">🌐 Public</option>
@@ -5764,7 +5790,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
           </details>
         </div>
 
-        <section class="pt-section" id="pt-attention-wrap" style="display:none">
+        <section class="pt-section" id="pt-attention-wrap" style="display:none!important">
           <div class="pt-section-head">
             <div class="pt-section-title">⚠ Needs Attention</div>
             <span class="pt-section-count" id="pt-attention-count">0</span>
@@ -5772,23 +5798,27 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
           <div class="pt-card-grid" id="pt-attention-list"></div>
         </section>
 
-        <details class="pt-collapsible" id="pt-other-details">
+        <details class="pt-collapsible" id="pt-other-details" style="display:none">
           <summary><span>Other active projects</span><span class="pt-section-count" id="pt-other-count">0</span></summary>
           <div class="pt-collapsible-body"><div class="pt-card-grid" id="pt-other-list"></div></div>
         </details>
 
-        <details class="pt-collapsible" id="pt-completed-details">
+        <details class="pt-collapsible" id="pt-completed-details" style="display:none">
           <summary><span>Completed projects</span><span class="pt-section-count" id="pt-completed-count">0</span></summary>
           <div class="pt-collapsible-body"><div class="pt-card-grid" id="pt-completed-list"></div></div>
         </details>
 
-        <!-- Full legacy table remains available for detailed editing -->
-        <details class="pt-collapsible" id="pt-all-details">
-          <summary><span>All Projects — detailed table</span><span class="pt-section-count" id="pt-all-count">0</span></summary>
-          <div class="pt-collapsible-body">
+        <div class="pt-table-card" id="pt-all-details">
+          <div class="pt-table-toolbar">
+            <div class="pt-tabs" id="pt-tabs">
+              <button class="pt-tab active" data-tab="active" onclick="setPtTab('active')">Active <span id="pt-tab-active">0</span></button>
+              <button class="pt-tab" data-tab="waiting" onclick="setPtTab('waiting')">Waiting <span id="pt-tab-waiting">0</span></button>
+              <button class="pt-tab" data-tab="done" onclick="setPtTab('done')">Done <span id="pt-tab-done">0</span></button>
+              <button class="pt-tab" data-tab="all" onclick="setPtTab('all')">All <span id="pt-all-count">0</span></button>
+            </div>
             <div class="pt-filter-row">
-              <input class="global-search" id="pt-search" placeholder="Search subject or notes..." oninput="onPtSearchInput()" autocomplete="off" style="width:220px">
-              <select class="global-filter" id="pt-status-filter" onchange="renderProjectTracker()">
+              <input class="global-search" id="pt-search" placeholder="Search..." oninput="onPtSearchInput()" autocomplete="off">
+              <select class="global-filter" id="pt-status-filter" onchange="renderProjectTracker()" style="display:none">
                 <option value="">All Statuses</option>
                 <option value="done">Done</option>
                 <option value="in_progress">In Progress</option>
@@ -5797,7 +5827,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
                 <option value="on_hold">Waiting / On Hold</option>
                 <option value="overdue">Overdue</option>
               </select>
-              <select class="global-filter" id="pt-assign-filter" onchange="renderProjectTracker()">
+              <select class="global-filter" id="pt-assign-filter" onchange="renderProjectTracker()" style="display:none">
                 <option value="">All Assignments</option>
                 <option value="Notaris">Notaris</option>
                 <option value="Dirut">Dirut</option>
@@ -5814,19 +5844,20 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
                 <option value="General Affairs">General Affairs</option>
                 <option value="Finance">Finance</option>
               </select>
-              <select class="global-filter" id="pt-priority-filter" onchange="renderProjectTracker()">
+              <select class="global-filter" id="pt-priority-filter" onchange="renderProjectTracker()" style="display:none">
                 <option value="">All Priorities</option>
                 <option value="high">🔴 High</option>
                 <option value="medium">🟡 Medium</option>
                 <option value="low">🟢 Low</option>
               </select>
             </div>
+          </div>
             <div class="pt-all-table-wrap">
               <table class="task-table">
                 <thead>
                   <tr>
-                    <th>Subject</th><th>Assignment</th><th>Priority</th><th>Category</th><th>Status</th>
-                    <th>Schedule</th><th>Start Date</th><th>Due On</th><th>Notes</th><th>Access</th><th>Action</th>
+                    <th>Project</th><th>PIC</th><th>Priority</th><th>Category</th><th>Status</th>
+                    <th>Schedule</th><th>Start Date</th><th>Due</th><th>Notes</th><th>Access</th><th>Action</th>
                   </tr>
                 </thead>
                 <tbody id="pt-tbody">
@@ -5834,8 +5865,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
                 </tbody>
               </table>
             </div>
-          </div>
-        </details>
+        </div>
       </div>
 
       <!-- ── Kanban Board ────────────────────── -->
@@ -10304,6 +10334,9 @@ async function renderProjectTracker() {
   let filtered = [...projectTrackerAllCache];
   if (q) filtered = filtered.filter(t => panelSearchMatches(t, q));
   if (statusF) filtered = filtered.filter(t => ptEffectiveStatus(t) === statusF);
+  const ptGroup = t => { const e = ptEffectiveStatus(t); return (e === 'done' || e === 'skipped') ? 'done' : e === 'on_hold' ? 'waiting' : 'active'; };
+  ['active','waiting','done'].forEach(g => { const el = document.getElementById('pt-tab-' + g); if (el) el.textContent = filtered.filter(t => ptGroup(t) === g).length; });
+  if (ptTab !== 'all') filtered = filtered.filter(t => ptGroup(t) === ptTab);
   if (assignF) filtered = filtered.filter(t => (t.assignment || '') === assignF);
   if (categoryF) filtered = filtered.filter(t => (t.category || '') === categoryF);
   if (priorityF) filtered = filtered.filter(t => (t.priority || '') === priorityF);
@@ -10654,6 +10687,12 @@ async function delProjectRow(id) {
   await Promise.all([renderTracker(), renderProjectTracker()]);
 }
 
+let ptTab = 'active';
+function setPtTab(tab) {
+  ptTab = tab;
+  document.querySelectorAll('#pt-tabs .pt-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderProjectTracker();
+}
 async function addProjectRow() {
   const subject = document.getElementById('pt-new-subject').value.trim();
   if (!subject) return alert('Subject is required!');
