@@ -12338,6 +12338,9 @@ async function loadTodoTeamList(){
   const dl=document.getElementById('todo-team-list'); if(!dl) return;
   let names=[];
   try{ const {data}=await sb.rpc('workboard_team_names'); names=(data||[]).map(r=>r.full_name||r).filter(Boolean); }catch(e){}
+  // Names hidden from the "Assign to" list (account stays, just not offered here)
+  const hidden=['andri ajis'];
+  names=names.filter(n=>!hidden.includes(String(n).trim().toLowerCase()));
   (todoCache||[]).forEach(t=>{ if(t.assigned_to&&!names.some(n=>n.trim().toLowerCase()===t.assigned_to.trim().toLowerCase())) names.push(t.assigned_to.trim()); });
   dl.innerHTML=names.map(n=>`<option value="${escHtml(n)}"></option>`).join('');
 }
