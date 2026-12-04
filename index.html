@@ -11730,6 +11730,42 @@ async function attachAttendancePhotos(rows) {
   return rows;
 }
 
+// ── Foto absen disimpan di hosting AMS (wp.ptams.id), bukan di Supabase ──
+// Supabase cuma menyimpan link foto → kuota egress Supabase jauh lebih hemat.
+// Kalau hosting sedang bermasalah, foto otomatis disimpan cara lama (di Supabase)
+// supaya absensi tidak pernah gagal.
+const ATT_PHOTO_API = 'https://wp.ptams.id/wb-foto/api.php';
+async function attPhotoApi(body) {
+  const { data } = await sb.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw new Error('Session not found');
+  const res = await fetch(ATT_PHOTO_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body)
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || ('HTTP ' + res.status));
+  return json;
+}
+async function uploadAttendancePhoto(dataUrl, kind) {
+  if (!dataUrl || !/^data:image\//i.test(dataUrl)) return dataUrl;
+  try {
+    const json = await attPhotoApi({ action: 'upload', kind, date: todayStr(), image: dataUrl });
+    return json.url || dataUrl;
+  } catch (e) {
+    console.warn('Upload foto ke hosting gagal, pakai penyimpanan cadangan:', e);
+    return dataUrl;
+  }
+}
+async function attendancePhotoToDataUrl(src) {
+  if (!src || /^data:image\//i.test(src)) return src || null;
+  try {
+    const blob = await fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); });
+    return await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); });
+  } catch (e) { return null; }
+}
+
 async function renderTodayAttendanceSummary(){
   const card=document.getElementById('today-attendance-card'); if(!card)return;
   const user=getUser(), today=todayStr();
@@ -17169,6 +17205,7 @@ async function _doClockInProcess(user, now, today, terlambatMenit, status, keter
     return;
   }
   btnEl.innerHTML = '<span style="font-size:12px;color:var(--text3)">💾 Saving...</span>';
+  foto = await uploadAttendancePhoto(foto, 'in');
 
   let note = keterangan || null;
   let result = await withTimeout(sb.rpc('workboard_clock_in', {
@@ -17231,6 +17268,7 @@ async function doClockOut(recordId) {
     return;
   }
   btnEl.innerHTML = '<span style="font-size:12px;color:var(--text3)">💾 Saving...</span>';
+  foto = await uploadAttendancePhoto(foto, 'out');
 
   const { data: updatedRow, error } = await withTimeout(sb.from('attendance').update({
     clock_out: now.toISOString(),
@@ -18978,6 +19016,15 @@ async function exportAbsenMonthlyExcel() {
     if (statusEl) statusEl.textContent = 'Loading monthly attendance records...';
     if (button) button.disabled = true;
     rows = await fetchAllAttendanceForMonth(start, end);
+    // Ambil foto untuk dimasukkan ke Excel (foto baru diambil dari hosting, bukan Supabase)
+    for (let i = 0; i < rows.length; i += 25) {
+      if (statusEl) statusEl.textContent = `Loading photos ${Math.min(i + 25, rows.length)}/${rows.length}...`;
+      await attachAttendancePhotos(rows.slice(i, i + 25));
+    }
+    for (const r of rows) {
+      r.foto_in = await attendancePhotoToDataUrl(r.foto_in);
+      r.foto_out = await attendancePhotoToDataUrl(r.foto_out);
+    }
     if (statusEl) statusEl.textContent = `Loaded ${rows.length} attendance records. Loading leave requests...`;
     leaveRows = await fetchAllLeaveForMonth(start, end);
     if (!rows.length && !leaveRows.length) {
@@ -19171,7 +19218,7 @@ async function exportAbsenMonthlyExcel() {
         late:r.terlambat_menit || 0,
         gps_in:r.lat_in != null && r.lng_in != null ? `${r.lat_in}, ${r.lng_in}` : '-',
         gps_out:r.lat_out != null && r.lng_out != null ? `${r.lat_out}, ${r.lng_out}` : '-',
-        photo_in:'Not included in monthly export', photo_out:'Not included in monthly export',
+        photo_in:r.foto_in ? '' : '-', photo_out:r.foto_out ? '' : '-',
         notes:r.keterangan || '', job_title:attendanceJobTitle(r.user_name)
       });
       row.height = 58;
@@ -19213,7 +19260,7 @@ async function exportAbsenMonthlyExcel() {
       ['WORKBOARD AMS — MONTHLY ATTENDANCE ARCHIVE'],
       ['Month', monthValue], ['Attendance records', rows.length], ['Leave request records overlapping month', leaveRows.length],
       ['Generated at', new Date().toLocaleString('id-ID')],
-      ['Photo note', 'Photo files are excluded from this monthly export to prevent Supabase timeout. Attendance metadata and timestamps are included.'],
+      ['Photo note', 'Selfie photos are embedded in the Attendance Detail sheet. Keep this file: photos on the server are deleted together with the monthly archive.'],
       ['Archive deletion', 'Attendance rows only. Leave Requests are not deleted by the archive cleanup.']
     ]);
     summary.getColumn(1).width = 48; summary.getColumn(2).width = 95;
@@ -19286,9 +19333,18 @@ async function deleteArchivedAttendanceMonth() {
       if (statusEl) statusEl.textContent = `Menghapus attendance di Supabase: ${deleted}/${ids.length}...`;
     }
     if (deleted !== ids.length) throw new Error(`Terhapus ${deleted} dari ${ids.length} data. Periksa kembali rekap attendance.`);
+    // Hapus juga file foto bulan tersebut di hosting
+    let photoNote = '';
+    try {
+      if (statusEl) statusEl.textContent = 'Menghapus foto absen di hosting...';
+      const r = await attPhotoApi({ action: 'delete_month', month: archive.monthValue });
+      photoNote = ` ${r.deleted || 0} file foto di hosting juga dihapus.`;
+    } catch (e) {
+      photoNote = ' (Foto di hosting belum terhapus: ' + (e.message || e) + ')';
+    }
     absenMonthlyArchiveReady = null;
     if (statusEl) statusEl.textContent = `${deleted} data attendance bulan ${archive.monthValue} berhasil dihapus dari Supabase. Leave Requests tidak dihapus.`;
-    alert(`${deleted} data attendance bulan ${archive.monthValue} berhasil dihapus dari Supabase. Data Leave Requests tetap ada.`);
+    alert(`${deleted} data attendance bulan ${archive.monthValue} berhasil dihapus dari Supabase.${photoNote} Data Leave Requests tetap ada.`);
     await renderAbsenRekap();
   } catch (error) {
     console.error('Attendance archive deletion failed:', error);
