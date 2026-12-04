@@ -3962,23 +3962,33 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .absen-done-msg { font-size:14px; font-weight:700; color:var(--success,#1F7A4D); }
 .absen-leave-today { font-size:26px; font-weight:800; }
 .absen-sub { font-size:11.5px; color:var(--text3); margin-top:2px; }
-.absen-leave-form { background:var(--bg2,#F6F4EF); border-radius:12px; padding:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px; }
-.leave-type-chips { display:flex; gap:6px; flex-wrap:wrap; }
-.leave-chip { border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; }
+.absen-leave-form { background:var(--bg2,#F6F4EF); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; display:flex; flex-direction:column; gap:12px; }
+.leave-type-chips { display:flex; gap:8px; flex-wrap:wrap; }
+.leave-chip { border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:8px 16px; font-size:14px; font-weight:600; cursor:pointer; color:var(--text2); }
 .leave-chip.active { background:#1F4443; color:#fff; border-color:#1F4443; }
-.leave-dates { display:flex; gap:10px; flex-wrap:wrap; }
-.leave-dates label { display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:600; color:var(--text2); flex:1; min-width:140px; }
-.leave-dates small { font-weight:400; color:var(--text3); }
-.absen-leave-form .form-actions { margin:0; }
-.leave-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); font-size:12.5px; }
+.leave-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(220px,2fr); gap:12px; align-items:end; }
+.leave-fields label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:.04em; min-width:0; }
+.leave-fields input { width:100%; box-sizing:border-box; height:42px; padding:0 12px; font-size:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); text-transform:none; letter-spacing:0; font-weight:400; color:var(--text); }
+.leave-hint { font-size:12px; color:var(--text3); margin-top:-4px; }
+.absen-leave-form .form-actions { margin:0; justify-content:flex-end; }
+.absen-leave-form .form-actions .btn-sm { font-size:13.5px; padding:9px 18px; }
+.leave-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--border); font-size:14px; }
 .leave-row:last-child { border-bottom:none; }
-.leave-row-main { flex:1; min-width:0; }
-.leave-status-select { font-size:12px; border-radius:8px; padding:5px 6px; }
+.leave-row-main { flex:1; min-width:0; line-height:1.45; }
+.leave-row-main b { font-size:14.5px; }
+.leave-row .absen-sub { font-size:13px; }
+.leave-status-select { font-size:13.5px; font-weight:600; border-radius:10px; padding:8px 10px; border:1px solid var(--border); min-width:140px; }
 .leave-status-select.st-pending, .leave-status-pill.st-pending { background:#FEF3C7; color:#92400E; }
 .leave-status-select.st-approved, .leave-status-pill.st-approved { background:#E6F4EA; color:#1E7A3A; }
 .leave-status-select.st-rejected, .leave-status-pill.st-rejected { background:#FDECEC; color:#B42318; }
-.leave-status-pill { font-size:11.5px; padding:3px 9px; border-radius:999px; font-weight:600; white-space:nowrap; }
-.leave-del { cursor:pointer; color:var(--text3); }
+.leave-status-pill { font-size:13px; padding:6px 12px; border-radius:999px; font-weight:700; white-space:nowrap; }
+.leave-del { cursor:pointer; color:var(--text3); font-size:16px; }
+.absen-card-head { font-size:15px !important; }
+.absen-sub { font-size:13px; }
+.absen-tag { font-size:13px !important; padding:4px 11px !important; }
+#panel-absen #absen-rekap-table table { font-size:13px; }
+@media (max-width:760px){ .leave-fields { grid-template-columns:1fr 1fr; } .leave-reason-field { grid-column:1 / -1; } }
+@media (max-width:560px){ .leave-row { flex-wrap:wrap; } .leave-status-select { flex:1; } }
 @media (max-width:560px){ .absen-big b { font-size:24px; } }
 
 /* ---------- Management Report ---------- */
@@ -6619,11 +6629,12 @@ ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending
               <button type="button" class="leave-chip" data-type="cuti" onclick="pickLeaveType(this)">🏖️ Time Off</button>
             </div>
             <input type="hidden" id="leave-type" value="izin" />
-            <div class="leave-dates">
+            <div class="leave-fields">
               <label>From<input type="date" id="leave-date-from" /></label>
-              <label>To <small>(optional)</small><input type="date" id="leave-date-to" /></label>
+              <label>To<input type="date" id="leave-date-to" title="Leave empty for one day" /></label>
+              <label class="leave-reason-field">Reason<input id="leave-reason" placeholder="Optional — e.g. family event, fever" /></label>
             </div>
-            <input id="leave-reason" placeholder="Reason (optional)" />
+            <div class="leave-hint">For one day only, leave "To" empty.</div>
             <div class="form-actions">
               <button class="btn-sm" onclick="document.getElementById('absen-leave-form').style.display='none'">Cancel</button>
               <button class="btn-sm btn-primary" onclick="submitLeave()">Send</button>
