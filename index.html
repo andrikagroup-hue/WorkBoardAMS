@@ -3843,6 +3843,15 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-schedule .sched-daynum { color:#B98543; font-size:48px; }
 #panel-schedule .time-label { color:#8F877E; background:rgba(248,246,242,.76); }
 #panel-schedule .time-event { background:rgba(255,255,255,.56); }
+#panel-schedule .time-label { font-size:15px; font-weight:700; display:flex; align-items:flex-start; justify-content:center; padding-top:12px; }
+#panel-schedule .time-event { min-height:44px; }
+.sched-quick { width:100%; box-sizing:border-box; border:1px dashed transparent; background:transparent; border-radius:8px; padding:7px 9px; font-size:12.5px; color:var(--text); outline:none; }
+.time-event:hover .sched-quick, .sched-quick:focus { border-color:var(--border); background:#fff; }
+.sched-quick::placeholder { color:transparent; }
+.time-event:hover .sched-quick::placeholder, .sched-quick:focus::placeholder { color:var(--text3); }
+.event-card + .sched-quick { margin-top:4px; }
+.ev-time { font-size:11px; font-weight:700; color:var(--text2); }
+@media (hover:none){ .sched-quick::placeholder { color:var(--text3); } .sched-quick { border-color:var(--border); background:#fff; } }
 #panel-schedule .event-card { border-radius:10px; padding:6px 10px; box-shadow:0 4px 10px rgba(45,58,54,.04); }
 
 /* ---------- Project Portfolio ---------- */
@@ -4760,7 +4769,7 @@ document.addEventListener('click', function (e) {
         </button>
         <div class="nav-submenu">
           <button class="nav-sub-item" id="nsub-schedule" onclick="switchPanel('schedule',this)">
-            <i class="ti ti-calendar-event"></i> Daily Schedule
+            <i class="ti ti-calendar-event"></i> Schedule
             <span class="nav-badge badge-blue" id="badge-sched">0</span>
           </button>
           <button class="nav-sub-item" id="nsub-logbook" onclick="switchPanel('logbook',this)">
@@ -5205,8 +5214,8 @@ document.addEventListener('click', function (e) {
           <div class="module-premium-icon"><i class="ti ti-calendar-event"></i></div>
           <div class="module-premium-copy">
             <div class="module-premium-eyebrow">Daily workspace</div>
-            <div class="module-premium-title">Daily Schedule</div>
-            <div class="module-premium-sub">Plan the day clearly, then let WorkBoard keep the sequence visible.</div>
+            <div class="module-premium-title">Schedule</div>
+            <div class="module-premium-sub">Click next to an hour, type, and press Enter.</div>
           </div>
         </div>
         <div class="today-workday-strip">
@@ -5216,11 +5225,6 @@ document.addEventListener('click', function (e) {
           <div class="today-mini-status alarm" id="today-alarm-card">
             <div class="today-mini-main"><div class="today-mini-label">Work Rhythm</div><div class="today-mini-value">Loading Work Alarm...</div></div>
           </div>
-        </div>
-        <div class="panel-add-toolbar">
-          <button class="btn-sm btn-primary" onclick="handleAdd()">
-            <i class="ti ti-plus" aria-hidden="true"></i> Add Schedule
-          </button>
         </div>
         <div class="form-box" id="sched-form" style="display:none">
           <div class="schedule-core-row">
@@ -5877,7 +5881,7 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
             <div class="log-form-col">
               <label class="log-form-label">Type</label>
               <select id="rt-target" onchange="toggleRecurringFieldsVisibility()">
-                <option value="schedule">📅 Daily Schedule</option>
+                <option value="schedule">📅 Schedule</option>
                 <option value="tracker">📋 Time Plan Tracker</option>
               </select>
             </div>
@@ -6510,7 +6514,7 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
         <!-- Grafik Schedule harian -->
         <div class="chart-section" style="margin-bottom:12px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <div class="chart-title" style="margin-bottom:0">Daily Schedule Activity</div>
+            <div class="chart-title" style="margin-bottom:0">Schedule Activity</div>
             <div style="display:flex;gap:10px;font-size:10px;color:var(--text2)">
               <span><span style="display:inline-block;width:10px;height:10px;background:#2F6364;border-radius:2px;margin-right:3px"></span>Has schedule</span>
               <span><span style="display:inline-block;width:10px;height:10px;background:#E2E8F0;border-radius:2px;margin-right:3px"></span>Empty</span>
@@ -7655,7 +7659,7 @@ async function switchPanel(id, el) {
     focus: 'Today',
     brain: 'Brain Dump',
     followup: 'Follow Up Center',
-    schedule: 'Daily Schedule',
+    schedule: 'Schedule',
     portfolio: 'Projects',
     tracker: 'Projects',
     kpi: 'Projects — KPI Dashboard',
@@ -9335,17 +9339,20 @@ async function renderScheduleWeekGlance(baseDateStr) {
 function displaySchedule(data) {
   const grid = document.getElementById('sched-grid');
   _updateScheduleHeader();
-  const slots = _scheduleTimeSlots();
+  const hours = [8,9,10,11,12,13,14,15,16,17];
+  const bucket = e => { const h = parseInt(String(e.time_start||'08').substring(0,2),10); return isNaN(h) ? 8 : Math.min(17, Math.max(8, h)); };
   let html = '';
-  slots.forEach(h => {
-    const evs = (data || []).filter(e => e.time_start && e.time_start.substring(0,5) === h);
-    html += `<div class="time-label">${h}</div><div class="time-event">`;
+  hours.forEach(hr => {
+    const h = String(hr).padStart(2,'0') + ':00';
+    const evs = (data || []).filter(e => bucket(e) === hr).sort((a,b)=>String(a.time_start||'').localeCompare(String(b.time_start||'')));
+    html += `<div class="time-label">${hr}</div><div class="time-event">`;
     evs.forEach(e => {
       const completed = e.category === 'green';
       const canModify = canModifySharedRow(e);
       const safeCategory = ['blue','amber','purple','red','green'].includes(e.category) ? e.category : 'blue';
+      const exactTime = e.time_start && e.time_start.substring(3,5) !== '00' ? `<span class="ev-time">${escHtml(e.time_start.substring(0,5))}</span> ` : '';
       html += `<div class="event-card ev-${safeCategory}" data-id="${escAttr(e.id)}">
-        <div class="ev-title">${escHtml(e.title || '')}
+        <div class="ev-title"><span>${exactTime}${escHtml(e.title || '')}</span>
           ${canModify ? `<span>
             <button class="ev-del" onclick="editSchedule('${e.id}')" aria-label="Edit" title="Edit"><i class="ti ti-pencil" aria-hidden="true"></i></button>
             <button class="ev-del" onclick="delSchedule('${e.id}')" aria-label="Delete"><i class="ti ti-x" aria-hidden="true"></i></button>
@@ -9361,9 +9368,26 @@ function displaySchedule(data) {
           </div>` : '<div class="ev-meta"><i class="ti ti-lock"></i> Read only</div>'}
       </div>`;
     });
+    html += `<input class="sched-quick" data-hour="${h}" placeholder="${evs.length ? '+ add another…' : 'Type here, press Enter'}" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddSchedule(this);}" />`;
     html += '</div>';
   });
   grid.innerHTML = html;
+}
+
+// Type directly next to an hour → Enter saves it (Team / Company, General).
+async function quickAddSchedule(inp) {
+  const title = (inp.value || '').trim();
+  if (!title || inp.dataset.busy) return;
+  inp.dataset.busy = '1'; inp.disabled = true;
+  const hour = inp.dataset.hour;
+  const { error } = await sb.from('schedule_events').insert({
+    event_date: document.getElementById('sched-date').value || todayStr(),
+    time_start: hour, title, location: '', category: 'blue', is_private: false, created_by: getUser()
+  });
+  if (error) { inp.disabled = false; delete inp.dataset.busy; return alert('Failed to save: ' + error.message); }
+  await renderSchedule();
+  updateDailyProgress();
+  document.querySelector(`.sched-quick[data-hour="${hour}"]`)?.focus();
 }
 
 async function saveSchedule() {
@@ -14043,7 +14067,7 @@ function logbookAutoSummary(row) {
   if(!tags.includes('auto') || String(row?.body||'').trim()) return '';
   let source='Completed activity';
   if(tags.includes('unplanned')) source='Unplanned activity completed';
-  else if(tags.includes('schedule')||tags.includes('planned')) source='Completed from Daily Schedule';
+  else if(tags.includes('schedule')||tags.includes('planned')) source='Completed from Schedule';
   else if(tags.includes('project')) source='Completed project / opportunity action';
   else if(tags.includes('tracker')) source='Completed project tracker activity';
   else if(tags.includes('follow-up')) source='Completed follow-up';
@@ -16558,7 +16582,7 @@ restoreTodoDraft();
       <div class="mobile-hub-section">
         <div class="mobile-hub-label">Daily</div>
         <div class="mobile-hub-grid">
-          <button class="mobile-hub-item" onclick="mobileHubNavigate('schedule')"><i class="ti ti-calendar-event"></i><span>Daily Schedule<small>Plan appointments and time</small></span></button>
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('schedule')"><i class="ti ti-calendar-event"></i><span>Schedule<small>Plan appointments and time</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('logbook')"><i class="ti ti-book"></i><span>Logbook<small>Record what happened today</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('todo')"><i class="ti ti-checkbox"></i><span>To Do<small>Team tasks by person</small></span></button>
@@ -18379,9 +18403,9 @@ function renderFaq() {
       ]
     },
     {
-      section: '📅 Daily Schedule',
+      section: '📅 Schedule',
       items: [
-        { q: 'How do I add a schedule item?', a: 'Open Daily Schedule, click <strong>+ Add Schedule</strong> inside the panel, fill in the time, activity title, location, and category, then click Save.' },
+        { q: 'How do I add a schedule item?', a: 'Open Schedule, click the empty space next to an hour (8–17), type the activity, and press Enter. To add a location or make it private, click the pencil on the item.' },
         { q: 'What do the Schedule categories mean?', a: 'General, Important, Meeting, and Urgent describe the kind or priority of a plan. Completion is handled with the Done action, not by choosing a color.' },
         { q: 'What is Private mode?', a: 'A schedule item set to Private can only be seen by you. Public items can be seen by all team members.' },
       ]
