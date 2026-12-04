@@ -2089,7 +2089,7 @@ body.mobile-hub-open { overflow:hidden; }
    One calm workspace. Existing feature panels remain available.
    ============================================================ */
 .today-workday-strip {
-  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin-bottom:12px;
 }
 .today-mini-status {
   border:1px solid var(--border); border-radius:var(--radius-lg); padding:11px 12px;
@@ -4900,14 +4900,7 @@ document.addEventListener('click', function (e) {
           </div>
         </div>
 
-        <div class="today-workday-strip">
-          <div class="today-mini-status attendance" id="today-attendance-card">
-            <div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">Loading...</div></div>
-          </div>
-          <div class="today-mini-status alarm" id="today-alarm-card">
-            <div class="today-mini-main"><div class="today-mini-label">Work Rhythm</div><div class="today-mini-value">Loading Work Alarm...</div></div>
-          </div>
-        </div>
+
 
         <div id="focus-top3" hidden></div>
         <div class="today-capture-overview-grid">
@@ -5067,6 +5060,14 @@ document.addEventListener('click', function (e) {
             <div class="module-premium-eyebrow">Daily workspace</div>
             <div class="module-premium-title">Daily Schedule</div>
             <div class="module-premium-sub">Plan the day clearly, then let WorkBoard keep the sequence visible.</div>
+          </div>
+        </div>
+        <div class="today-workday-strip">
+          <div class="today-mini-status attendance" id="today-attendance-card">
+            <div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">Loading...</div></div>
+          </div>
+          <div class="today-mini-status alarm" id="today-alarm-card">
+            <div class="today-mini-main"><div class="today-mini-label">Work Rhythm</div><div class="today-mini-value">Loading Work Alarm...</div></div>
           </div>
         </div>
         <div class="panel-add-toolbar">
@@ -7495,7 +7496,7 @@ async function switchPanel(id, el) {
   if (id === 'focus') await renderTodayFocus();
   else if (id === 'brain') await renderBrainDump();
   else if (id === 'followup') await renderFollowUpCenter();
-  else if (id === 'schedule') await renderSchedule();
+  else if (id === 'schedule') { renderTodayAttendanceSummary(); window.renderTodayWorkAlarmStatus?.(); await renderSchedule(); }
   else if (id === 'portfolio') await renderPortfolio();
   else if (id === 'tracker') { await renderTracker(); await renderProjectTracker(); }
   else if (id === 'kpi') switchKpiRole('b2b');
