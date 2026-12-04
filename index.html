@@ -4923,7 +4923,6 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
         <span class="project-workspace-label">Projects</span>
         <button class="project-tab" data-project-view="portfolio" onclick="switchProjectView('portfolio')"><i class="ti ti-briefcase"></i> Portfolio</button>
         <button class="project-tab" data-project-view="tracker" onclick="switchProjectView('tracker')"><i class="ti ti-clock"></i> Tracker</button>
-        <button class="project-tab" data-project-view="kpi" onclick="switchProjectView('kpi')"><i class="ti ti-chart-bar"></i> KPI Dashboard</button>
       </div>
 
 
@@ -11280,7 +11279,7 @@ if (kpiEntryDateEl) { const localNow = new Date(); kpiEntryDateEl.value = localN
 populateKpiDailyCategories();
 loadKpiEntry();
 
-const PROJECT_VIEWS = ['portfolio','tracker','kpi'];
+const PROJECT_VIEWS = ['portfolio','tracker'];
 const savedProjectView = localStorage.getItem('wb_last_project_view');
 let lastProjectView = PROJECT_VIEWS.includes(savedProjectView) ? savedProjectView : 'tracker';
 function syncProjectWorkspaceTabs(id) {
