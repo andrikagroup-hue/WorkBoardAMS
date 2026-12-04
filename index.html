@@ -6185,7 +6185,7 @@ ALTER TABLE logbook_entries
             <label>Minutes by<input id="mom-minutes-by" placeholder="e.g. Ratu" /></label>
             <label class="mom-span-2">Observers<input id="mom-observers" /></label>
           </div>
-          <div class="mom-agenda-head"><span>Agenda topics &amp; action items</span><button type="button" class="btn-sm" onclick="momAddTopic()"><i class="ti ti-plus"></i> Add topic</button></div>
+          <div class="mom-agenda-head"><span>Agenda topics</span><button type="button" class="btn-sm" onclick="momAddTopic()"><i class="ti ti-plus"></i> Add topic</button></div>
           <div id="mom-topics"></div>
           <div class="form-actions">
             <button class="btn-sm" type="button" onclick="closeMomForm()">Cancel</button>
@@ -20141,14 +20141,14 @@ async function renderMom(){
 function momRenderTopics(){
   const box=document.getElementById('mom-topics'); if(!box) return;
   box.innerHTML=momDraftTopics.map((t,ti)=>`<div class="mom-topic">
-    <div class="mom-topic-row"><input value="${momEsc(t.topic)}" placeholder="Topic (e.g. Project Watermist Batam)" oninput="momDraftTopics[${ti}].topic=this.value" /><button type="button" class="mom-icon-btn" title="Remove topic" onclick="momRemoveTopic(${ti})"><i class="ti ti-x"></i></button></div>
+    <div class="mom-topic-row"><input value="${momEsc(t.topic)}" placeholder="Agenda topic (e.g. Project Watermist Batam)" oninput="momDraftTopics[${ti}].topic=this.value" /><button type="button" class="mom-icon-btn" title="Remove topic" onclick="momRemoveTopic(${ti})"><i class="ti ti-x"></i></button></div>
     ${(t.items||[]).map((it,ii)=>`<div class="mom-item">
-      <label>Action item<textarea rows="1" placeholder="What needs to be done" oninput="momDraftTopics[${ti}].items[${ii}].text=this.value">${momEsc(it.text)}</textarea></label>
+      <label>Point<textarea rows="1" placeholder="e.g. Explore Bisnis APAR" oninput="momDraftTopics[${ti}].items[${ii}].text=this.value">${momEsc(it.text)}</textarea></label>
       <label>Person responsible<input value="${momEsc(it.pic)}" placeholder="e.g. Ratu" oninput="momDraftTopics[${ti}].items[${ii}].pic=this.value" /></label>
       <label>Dateline<input type="date" value="${momEsc(it.due)}" onchange="momDraftTopics[${ti}].items[${ii}].due=this.value" /></label>
       <button type="button" class="mom-icon-btn" title="Remove item" onclick="momRemoveItem(${ti},${ii})"><i class="ti ti-trash"></i></button>
     </div>`).join('')}
-    <button type="button" class="btn-sm mom-add-item" onclick="momAddItem(${ti})"><i class="ti ti-plus"></i> Add action item</button>
+    <button type="button" class="btn-sm mom-add-item" onclick="momAddItem(${ti})"><i class="ti ti-plus"></i> Add point</button>
   </div>`).join('') || '<div class="mom-empty" style="padding:14px">No topics yet. Click <strong>Add topic</strong>.</div>';
 }
 function momAddTopic(){ momDraftTopics.push({topic:'',items:[{text:'',pic:'',due:''}]}); momRenderTopics(); }
