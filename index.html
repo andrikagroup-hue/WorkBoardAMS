@@ -4553,6 +4553,44 @@ document.addEventListener('click', function (e) {
   .mom-table{font-size:11px}
   .mom-month-wrap{flex:1 1 100%;margin-right:0}
 }
+
+/* MoM paper preview — mirrors the AMS Excel template */
+.mom-sheet-wrap{margin-bottom:18px}
+.mom-sheet-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mom-paper{background:#fff;border:1px solid #E4DED4;border-radius:6px;box-shadow:0 8px 24px rgba(45,58,54,.08);padding:34px 40px 22px;font-family:Tahoma,Verdana,Segoe UI,sans-serif;color:#000;max-width:860px;margin:0 auto}
+.mp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.mp-label-title{font-size:20px;font-weight:700;text-decoration:underline}
+.mp-title{font-size:19px;margin-top:6px}
+.mp-logo{width:118px;height:auto;flex:0 0 auto;margin-top:-10px}
+.mp-date-row{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 20px}
+.mp-date-label{font-size:17px;color:#808080;margin-right:22px}
+.mp-date{font-size:16px;font-weight:700}
+.mp-type{font-size:10px;letter-spacing:.02em}
+.mp-info{width:100%;border-collapse:collapse;font-size:10px}
+.mp-info th{width:13%;text-align:left;font-size:8px;font-weight:700;background:#DCE6F2;border:1px solid #000;padding:4px 6px}
+.mp-info td{border:1px solid #000;padding:4px 6px;height:14px;width:20%}
+.mp-info td.mp-wide{width:auto}
+.mp-agenda{font-size:12px;margin:14px 0 4px}
+.mp-table{width:100%;border-collapse:collapse;font-size:10px}
+.mp-table th{background:#DCE6F2;border:1px solid #000;font-size:8px;font-weight:700;padding:6px;text-align:left}
+.mp-table th.c,.mp-table td.c{text-align:center}
+.mp-table td{border:1px solid #000;padding:4px 6px;vertical-align:middle}
+.mp-table tr.mp-gap td{border-left:0;border-right:0;height:4px;padding:0}
+.mp-table tr.mp-group td{font-weight:700;font-size:10.5px}
+.mp-table tr.mp-group td:first-child{background:#DCE6F2}
+.mp-table td.mp-dash{text-align:center}
+.mp-foot{margin-top:12px}
+.mp-foot td{width:auto}
+.mp-footer{display:block;width:100%;margin-top:34px}
+@media (max-width:560px){
+  .mom-paper{padding:18px 14px 12px;border-radius:10px}
+  .mp-label-title{font-size:15px}.mp-title{font-size:14px}
+  .mp-logo{width:72px}
+  .mp-date-label{font-size:13px;margin-right:10px}.mp-date{font-size:13px}
+  .mp-info th{width:24%}
+  .mp-table{font-size:9.5px}
+  .mp-footer{margin-top:18px}
+}
 </style>
 </head>
 <body class="auth-pending">
@@ -20130,11 +20168,21 @@ async function renderMom(){
   if(!momCache.length){ list.innerHTML=`<div class="mom-empty"><i class="ti ti-notes" style="font-size:22px;display:block;margin-bottom:6px"></i>No meetings recorded for ${momEsc(new Date(start+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}))} yet.</div>`; return; }
   const today=todayStr(); const canManage=hasManagementAccess();
   list.innerHTML=momCache.map((m,i)=>{
-    const rows=(m.topics||[]).map(t=>(String(t.topic||'').trim()?`<tr class="mom-topic-tr"><td colspan="3">${momEsc(t.topic)}</td></tr>`:'')+(t.items||[]).map(it=>`<tr><td>– ${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
-    return `<div class="mom-card"><div class="mom-card-head"><div><span class="mom-week">Week ${i+1}</span><div class="mom-card-title">${momEsc(m.title||'Untitled meeting')}</div>
-      <div class="mom-card-meta"><i class="ti ti-calendar"></i> ${momEsc(momFmtDate(m.meeting_date))} · ${momEsc((m.meeting_type||'').replace(/\s+/g,' ').toLowerCase())} · Leader: ${momEsc(m.leader||'-')} · Attendees: ${momEsc(m.attendees||'-')}${m.minutes_by?` · Minutes by: ${momEsc(m.minutes_by)}`:''}</div></div>
-      ${canManage?`<div class="mom-card-actions"><button class="btn-sm" type="button" onclick="openMomForm('${m.id}')" title="Edit"><i class="ti ti-pencil"></i></button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')" title="Delete"><i class="ti ti-trash"></i></button></div>`:''}</div>
-      <table class="mom-table"><thead><tr><th>Action items</th><th style="width:22%;text-align:center">Person responsible</th><th style="width:15%;text-align:center">Dateline</th></tr></thead><tbody>${rows||'<tr><td colspan="3" style="color:var(--text3)">No agenda items.</td></tr>'}</tbody></table></div>`;
+    const rows=(m.topics||[]).map(t=>(String(t.topic||'').trim()?`<tr class="mp-group"><td colspan="2">${momEsc(t.topic)}</td><td></td><td></td></tr>`:'')+(t.items||[]).map(it=>`<tr><td class="mp-dash">-</td><td>${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
+    return `<div class="mom-sheet-wrap">
+      <div class="mom-sheet-bar"><span class="mom-week">Week ${i+1}</span>
+        ${canManage?`<div class="mom-card-actions"><button class="btn-sm" type="button" onclick="openMomForm('${m.id}')"><i class="ti ti-pencil"></i> Edit</button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')"><i class="ti ti-trash"></i> Delete</button></div>`:''}</div>
+      <div class="mom-paper">
+        <div class="mp-head"><div><div class="mp-label-title">Meeting Title:</div><div class="mp-title">${momEsc(m.title||'')}</div></div><img class="mp-logo" src="assets/mom/logo.png" alt="AMS"></div>
+        <div class="mp-date-row"><div><span class="mp-date-label">DATE</span><span class="mp-date">${momEsc(momFmtDate(m.meeting_date))}</span></div><div class="mp-type">${momEsc((m.meeting_type||'').replace(/\s+/g,' '))}</div></div>
+        <table class="mp-info"><tr><th>LEADER BY</th><td>${momEsc(m.leader||'')}</td><td class="mp-wide"></td></tr><tr><th></th><td></td><td class="mp-wide"></td></tr><tr><th>ATTENDEES</th><td>${momEsc(m.attendees||'')}</td><td class="mp-wide"></td></tr><tr><th></th><td></td><td class="mp-wide"></td></tr></table>
+        <div class="mp-agenda">Agenda topics</div>
+        <table class="mp-table"><colgroup><col style="width:5%"><col><col style="width:21%"><col style="width:16%"></colgroup>
+          <thead><tr><th colspan="2">ACTION ITEMS</th><th class="c">PERSON<br>RESPONSIBLE</th><th class="c">DATELINE</th></tr></thead>
+          <tbody><tr class="mp-gap"><td colspan="4"></td></tr>${rows||'<tr><td></td><td style="color:#999">No points yet.</td><td></td><td></td></tr>'}</tbody></table>
+        <table class="mp-info mp-foot"><tr><th>OBSERVERS</th><td>${momEsc(m.observers||'')}</td></tr><tr><th>MINUTES BY</th><td>${momEsc(m.minutes_by||'')}</td></tr></table>
+        <img class="mp-footer" src="assets/mom/footer.png" alt="PT Andrika Mitra Solusi">
+      </div></div>`;
   }).join('');
 }
 
