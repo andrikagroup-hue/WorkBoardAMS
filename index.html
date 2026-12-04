@@ -4457,6 +4457,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 @media(max-width:480px){.kpi-daily-summary-grid{gap:7px}.kpi-daily-stat{padding:10px}.kpi-daily-stat strong{font-size:21px}.kpi-daily-form-grid{grid-template-columns:1fr}.kpi-daily-span-2{grid-column:auto}.kpi-daily-section-heading{flex-direction:column}}
 </style>
 
+<style>/* Today dinonaktifkan */ #nsub-focus, #bn-core-capture { display:none !important; }</style>
 </head>
 <body class="auth-pending">
 
@@ -7396,6 +7397,8 @@ async function switchPanel(id, el) {
     id = 'focus';
     el = document.getElementById('nsub-focus');
   }
+  // Halaman Today sudah tidak dipakai (Des 2026) — semua arah ke Today dialihkan ke Daily Schedule
+  if (id === 'focus') { id = 'schedule'; el = document.getElementById('nsub-schedule'); }
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   // Remove active from both old nav-item and new nav-sub-item
   document.querySelectorAll('.nav-item, .nav-sub-item').forEach(n => n.classList.remove('active'));
