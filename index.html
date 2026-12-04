@@ -3975,6 +3975,17 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .leave-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--border); font-size:14px; }
 .leave-row:last-child { border-bottom:none; }
 .leave-row-main { flex:1; min-width:0; line-height:1.45; }
+.leave-table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; }
+.leave-table { width:100%; border-collapse:collapse; font-size:14px; min-width:640px; }
+.leave-table th { text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); background:var(--bg2,#F6F4EF); padding:10px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
+.leave-table td { padding:12px 14px; border-bottom:1px solid var(--border); vertical-align:middle; color:var(--text1,var(--text)); }
+.leave-table tr:last-child td { border-bottom:none; }
+.leave-table tbody tr:hover { background:rgba(31,68,67,0.03); }
+.leave-table .lt-name { font-weight:800; font-size:15px; white-space:nowrap; }
+.leave-table .lt-nowrap { white-space:nowrap; }
+.leave-table .lt-center { text-align:center; }
+.leave-table .lt-reason { color:var(--text2); min-width:160px; }
+.leave-table .leave-type-tag { white-space:nowrap; }
 .leave-name { font-size:16px; font-weight:800; color:var(--text1,var(--text)); }
 .leave-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; }
 .leave-type-tag { font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px; }
@@ -17603,27 +17614,30 @@ async function renderAbsenLeaveList() {
   const recent = [...pending, ...rows.filter(r => (r.status || 'pending') !== 'pending').slice(0, 8)];
   if (!recent.length) { el.innerHTML = '<div class="absen-sub">No requests yet.</div>'; return; }
   const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }) : '';
-  el.innerHTML = recent.map(r => {
-    const st = r.status || 'pending';
-    const range = r.dari_tanggal === r.sampai_tanggal || !r.sampai_tanggal ? fmt(r.dari_tanggal) : `${fmt(r.dari_tanggal)} – ${fmt(r.sampai_tanggal)}`;
-    const control = manager
-      ? `<select class="leave-status-select st-${st}" onchange="adminUpdateLeaveStatus('${r.id}', this.value)">
-          <option value="pending"${st==='pending'?' selected':''}>⏳ Pending</option>
-          <option value="approved"${st==='approved'?' selected':''}>✅ Approved</option>
-          <option value="rejected"${st==='rejected'?' selected':''}>❌ Rejected</option>
-        </select>`
-      : `<span class="leave-status-pill st-${st}">${st==='approved'?'✅ Approved':st==='rejected'?'❌ Rejected':'⏳ Waiting'}</span>`;
-    return `<div class="leave-row">
-      <div class="leave-row-main">
-        <div class="leave-name">${escHtml(r.user_name || '')}</div>
-        <div class="leave-meta"><span class="leave-type-tag" style="color:${absenStatusColor(r.tipe)};background:${absenStatusColor(r.tipe)}1A">${escHtml(absenStatusLabel(r.tipe))}</span><span class="leave-range"><i class="ti ti-calendar"></i> ${escHtml(range)}</span></div>
-        ${r.alasan ? `<div class="absen-sub">${escHtml(r.alasan)}</div>` : ''}
-        ${r.catatan_admin ? `<div class="absen-sub">Note: ${escHtml(r.catatan_admin)}</div>` : ''}
-      </div>
-      ${control}
-      ${isOwner() ? `<i class="ti ti-x leave-del" title="Delete" onclick="adminDeleteLeave('${r.id}')"></i>` : ''}
-    </div>`;
-  }).join('');
+  el.innerHTML = `<div class="leave-table-wrap"><table class="leave-table">
+    <thead><tr><th>Name</th><th>Type</th><th>Date</th><th>Days</th><th>Reason</th><th>Status</th>${isOwner() ? '<th></th>' : ''}</tr></thead>
+    <tbody>${recent.map(r => {
+      const st = r.status || 'pending';
+      const to = r.sampai_tanggal || r.dari_tanggal;
+      const range = r.dari_tanggal === to ? fmt(r.dari_tanggal) : `${fmt(r.dari_tanggal)} – ${fmt(to)}`;
+      const days = Math.round((new Date(to + 'T00:00:00') - new Date(r.dari_tanggal + 'T00:00:00')) / 86400000) + 1;
+      const control = manager
+        ? `<select class="leave-status-select st-${st}" onchange="adminUpdateLeaveStatus('${r.id}', this.value)">
+            <option value="pending"${st==='pending'?' selected':''}>⏳ Pending</option>
+            <option value="approved"${st==='approved'?' selected':''}>✅ Approved</option>
+            <option value="rejected"${st==='rejected'?' selected':''}>❌ Rejected</option>
+          </select>`
+        : `<span class="leave-status-pill st-${st}">${st==='approved'?'✅ Approved':st==='rejected'?'❌ Rejected':'⏳ Waiting'}</span>`;
+      return `<tr>
+        <td class="lt-name">${escHtml(r.user_name || '')}</td>
+        <td><span class="leave-type-tag" style="color:${absenStatusColor(r.tipe)};background:${absenStatusColor(r.tipe)}1A">${escHtml(absenStatusLabel(r.tipe))}</span></td>
+        <td class="lt-nowrap">${escHtml(range)}</td>
+        <td class="lt-center">${isNaN(days) ? '—' : days}</td>
+        <td class="lt-reason">${r.alasan ? escHtml(r.alasan) : '<span style="color:var(--text3)">—</span>'}${r.catatan_admin ? `<div class="absen-sub">Owner note: ${escHtml(r.catatan_admin)}</div>` : ''}</td>
+        <td>${control}</td>
+        ${isOwner() ? `<td class="lt-center"><i class="ti ti-trash leave-del" title="Delete" onclick="adminDeleteLeave('${r.id}')"></i></td>` : ''}
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
 }
 
 // ── Attendance summary for all employees ───────────────────────────
