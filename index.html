@@ -4477,7 +4477,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 }
 </style>
 <style id="more-menu-style">
-/* ── Menu "Lainnya" untuk aksi download/pilih/hapus ── */
+/* ── "More" menu for download/select/delete actions ── */
 .tidy-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex-wrap:nowrap!important;margin:10px 0 12px}
 .tidy-status{font-size:11px;color:var(--text3);margin-right:auto}
 .more-menu{position:relative;flex:0 0 auto}
@@ -5387,16 +5387,16 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
         <div class="portfolio-archive-toolbar tidy-toolbar">
           <span id="portfolio-selection-status" class="tidy-status">0 selected</span>
           <details class="more-menu">
-            <summary title="Download, pilih, dan hapus entri"><i class="ti ti-dots"></i> Lainnya</summary>
+            <summary title="Download, select and delete entries"><i class="ti ti-dots"></i> More</summary>
             <div class="more-menu-list">
               <div class="mm-label">Download</div>
               <button type="button" onclick="exportPortfolioExcel()"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
-              <div class="mm-label">Pilih</div>
-              <button type="button" onclick="selectAllPortfolioRows()"><i class="ti ti-checkbox"></i> Pilih semua</button>
-              <button type="button" onclick="clearPortfolioSelection()"><i class="ti ti-square"></i> Batalkan pilihan</button>
+              <div class="mm-label">Select</div>
+              <button type="button" onclick="selectAllPortfolioRows()"><i class="ti ti-checkbox"></i> Select all</button>
+              <button type="button" onclick="clearPortfolioSelection()"><i class="ti ti-square"></i> Clear selection</button>
               <hr>
-              <button type="button" class="mm-danger" onclick="deleteSelectedPortfolioRows()"><i class="ti ti-trash"></i> Hapus yang dipilih</button>
-              <button type="button" class="mm-danger" onclick="deleteAllPortfolioRows()"><i class="ti ti-trash-x"></i> Hapus semua</button>
+              <button type="button" class="mm-danger" onclick="deleteSelectedPortfolioRows()"><i class="ti ti-trash"></i> Delete selected</button>
+              <button type="button" class="mm-danger" onclick="deleteAllPortfolioRows()"><i class="ti ti-trash-x"></i> Delete all</button>
             </div>
           </details>
         </div>
@@ -5817,21 +5817,21 @@ ALTER TABLE logbook_entries
             <i class="ti ti-plus" aria-hidden="true"></i> Add Logbook
           </button>
           <details class="more-menu">
-            <summary title="Download, pilih, dan hapus catatan"><i class="ti ti-dots"></i> Lainnya</summary>
+            <summary title="Download, select and delete entries"><i class="ti ti-dots"></i> More</summary>
             <div class="more-menu-list">
               <div class="mm-label">Download</div>
-              <button type="button" onclick="exportLogbookDisplayed()"><i class="ti ti-download"></i> Download yang tampil</button>
-              <button type="button" onclick="exportLogbookAll()"><i class="ti ti-file-download"></i> Download semua</button>
-              <div class="mm-label">Pilih</div>
-              <button type="button" onclick="selectAllDisplayedLogbook(true)"><i class="ti ti-checkbox"></i> Pilih semua</button>
-              <button type="button" onclick="selectAllDisplayedLogbook(false)"><i class="ti ti-square"></i> Batalkan pilihan</button>
+              <button type="button" onclick="exportLogbookDisplayed()"><i class="ti ti-download"></i> Download displayed</button>
+              <button type="button" onclick="exportLogbookAll()"><i class="ti ti-file-download"></i> Download all</button>
+              <div class="mm-label">Select</div>
+              <button type="button" onclick="selectAllDisplayedLogbook(true)"><i class="ti ti-checkbox"></i> Select all</button>
+              <button type="button" onclick="selectAllDisplayedLogbook(false)"><i class="ti ti-square"></i> Clear selection</button>
               <hr>
-              <button type="button" class="mm-danger" onclick="deleteSelectedLogbook()"><i class="ti ti-trash"></i> Hapus yang dipilih</button>
-              <button type="button" class="mm-danger" onclick="deleteAllLogbook()"><i class="ti ti-trash-x"></i> Hapus semua</button>
+              <button type="button" class="mm-danger" onclick="deleteSelectedLogbook()"><i class="ti ti-trash"></i> Delete selected</button>
+              <button type="button" class="mm-danger" onclick="deleteAllLogbook()"><i class="ti ti-trash-x"></i> Delete all</button>
             </div>
           </details>
         </div>
-        <div id="logbook-selection-status" style="font-size:10.5px;color:var(--text3);text-align:right;margin:-5px 0 9px">0 catatan dipilih</div>
+        <div id="logbook-selection-status" style="font-size:10.5px;color:var(--text3);text-align:right;margin:-5px 0 9px">0 entries selected</div>
         <!-- Binder divider tabs — filter entries by category (replaces the default "All" dropdown, specific to Logbook) -->
         <div class="binder-tabs-row" id="logbook-binder-tabs">
           <button type="button" class="binder-tab bt-all active" onclick="logBinderFilter('', this)">All</button>
@@ -6431,10 +6431,10 @@ ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending
         </div>
         <div id="absen-monthly-tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px;margin:0 0 12px">
           <strong style="font-size:12px">Monthly Attendance View</strong>
-          <input type="month" id="absen-archive-month" style="font-size:12px" title="Pilih bulan untuk menampilkan seluruh absensi bulan tersebut" />
+          <input type="month" id="absen-archive-month" style="font-size:12px" title="Pick a month to show all attendance for that month" />
           <button id="absen-archive-export-btn" class="btn-sm btn-primary" onclick="exportAbsenMonthlyExcel()"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
           <button id="absen-archive-delete-btn" class="btn-sm" style="display:inline-flex;background:#FEE2E2;border-color:#E8B4B4;color:#991B1B" onclick="deleteArchivedAttendanceMonth()"><i class="ti ti-trash"></i> Delete All Attendance</button>
-          <span id="absen-archive-status" style="font-size:11px;color:var(--text3)">Export bulan yang dipilih terlebih dahulu. Setelah file berhasil diunduh, tombol Delete All akan aktif untuk menghapus attendance bulan tersebut dari Supabase.</span>
+          <span id="absen-archive-status" style="font-size:11px;color:var(--text3)">Export the selected month first. After the file is downloaded, the Delete All button becomes available to remove that month's attendance from Supabase.</span>
         </div>
         <div class="form-box" id="absen-leave-form" style="display:none;margin-bottom:12px">
           <div style="font-size:13px;font-weight:600;margin-bottom:10px">📝 Request Leave / Sick / Time Off</div>
@@ -7071,13 +7071,13 @@ async function authGoogle(mode = 'login') {
     options: { redirectTo: authRedirectUrl() }
   });
   if (error) {
-    setAuthMessage('Google OAuth gagal: ' + (error.message || 'Periksa konfigurasi Google provider di Supabase.'), 'error');
+    setAuthMessage('Google sign-in failed: ' + (error.message || 'Check the Google provider settings in Supabase.'), 'error');
     return;
   }
   // Supabase normally redirects the browser. If no redirect URL is returned,
   // surface a clear configuration hint instead of leaving the user guessing.
   if (!data?.url) {
-    setAuthMessage('Google OAuth belum mengembalikan URL login. Periksa apakah Google provider aktif di Supabase.', 'error');
+    setAuthMessage('Google sign-in did not return a login URL. Check that the Google provider is enabled in Supabase.', 'error');
   }
 }
 async function authCompleteOnboarding() {
@@ -8737,9 +8737,9 @@ function clearPortfolioSelection(){
   selectedPortfolioIds.clear(); displayPortfolio(portfolioCache); updatePortfolioSelectionStatus();
 }
 async function exportPortfolioExcel(){
-  if(typeof ExcelJS==='undefined') return alert('Library Excel belum termuat. Coba refresh WorkBoard lalu ulangi.');
+  if(typeof ExcelJS==='undefined') return alert('The Excel library is not loaded yet. Refresh WorkBoard and try again.');
   const rows=[...(portfolioCache||[])];
-  if(!rows.length) return alert('Tidak ada data Portfolio untuk diunduh.');
+  if(!rows.length) return alert('There is no Portfolio data to download.');
   const wb=new ExcelJS.Workbook();
   wb.creator='WorkBoard AMS'; wb.subject='Project Portfolio Archive'; wb.title='AMS Project Portfolio';
   wb.created=new Date();
@@ -8821,7 +8821,7 @@ async function exportPortfolioExcel(){
   const url=URL.createObjectURL(blob);const a=document.createElement('a');
   a.href=url;a.download=`AMS_Project_Portfolio_${todayStr()}.xlsx`;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  alert(`Excel berhasil dibuat: ${rows.length} data Portfolio.\nFile berisi detail lengkap dan Executive Summary dengan rumus.`);
+  alert(`Excel created: ${rows.length} Portfolio entries.\nThe file contains full details and an Executive Summary with formulas.`);
 }
 async function deletePortfolioBatch(ids,label){
   const rows=(portfolioCache||[]);
@@ -8829,10 +8829,10 @@ async function deletePortfolioBatch(ids,label){
     const row=rows.find(r=>String(r.id)===id);
     return row&&canModifySharedRow(row);
   });
-  if(!allowed.length)return alert('Tidak ada data yang bisa dihapus oleh akun ini.');
-  const phrase=`HAPUS ${allowed.length} PORTFOLIO`;
-  const typed=prompt(`${label}\\n${allowed.length} data Portfolio akan dihapus permanen.\\n\\nKetik persis: ${phrase}`,'');
-  if(typed!==phrase){if(typed!==null)alert('Konfirmasi tidak cocok. Tidak ada data yang dihapus.');return;}
+  if(!allowed.length)return alert('This account has no entries it can delete.');
+  const phrase=`DELETE ${allowed.length} PORTFOLIO`;
+  const typed=prompt(`${label}\\n${allowed.length} Portfolio entries will be permanently deleted.\\n\\nType exactly: ${phrase}`,'');
+  if(typed!==phrase){if(typed!==null)alert('Confirmation does not match. Nothing was deleted.');return;}
   try{
     let deleted=[];
     for(let i=0;i<allowed.length;i+=50){
@@ -8844,22 +8844,22 @@ async function deletePortfolioBatch(ids,label){
     selectedPortfolioIds=new Set([...selectedPortfolioIds].filter(id=>!done.has(id)));
     await renderPortfolio();
     await renderPortfolioReportTable();
-    alert(`${deleted.length} dari ${allowed.length} data berhasil dihapus dan diverifikasi.`);
+    alert(`${deleted.length} of ${allowed.length} entries deleted and verified.`);
   }catch(e){
     console.error('Portfolio bulk delete failed',e);
     await renderPortfolio();
-    alert('Penghapusan tidak selesai: '+(e?.message||String(e)));
+    alert('Delete did not finish: '+(e?.message||String(e)));
   }
 }
 function deleteSelectedPortfolioRows(){
   const ids=[...selectedPortfolioIds];
-  if(!ids.length)return alert('Pilih data Portfolio yang akan dihapus terlebih dahulu.');
-  return deletePortfolioBatch(ids,'Hapus data yang dipilih');
+  if(!ids.length)return alert('Select the Portfolio entries to delete first.');
+  return deletePortfolioBatch(ids,'Delete selected entries');
 }
 function deleteAllPortfolioRows(){
   const ids=(portfolioCache||[]).filter(r=>canModifySharedRow(r)).map(r=>String(r.id));
-  if(!ids.length)return alert('Tidak ada data Portfolio yang dapat dihapus.');
-  return deletePortfolioBatch(ids,'Hapus seluruh data Portfolio yang dapat diakses dan dikelola akun ini');
+  if(!ids.length)return alert('There are no Portfolio entries that can be deleted.');
+  return deletePortfolioBatch(ids,'Delete all Portfolio entries this account can manage');
 }
 
 async function renderPortfolio() {
@@ -12904,7 +12904,7 @@ async function renderResult() {
       const maxTotal = Math.max(...allDays.map(d2 => absenData.filter(a => a.tanggal === selectedMonth+'-'+d2).length), 1);
       const barH = total ? Math.max(8, Math.round(total/maxTotal*60)) : (isFuture ? 0 : 4);
       const barColor = isFuture ? 'var(--bg3)' : (terlambat > 0 ? '#F59E0B' : total > 0 ? '#22C55E' : '#E2E8F0');
-      const tooltipText = isFuture ? ds : `${ds}\nHadir: ${hadir}, Terlambat: ${terlambat}, Total: ${total}`;
+      const tooltipText = isFuture ? ds : `${ds}\nPresent: ${hadir}, Late: ${terlambat}, Total: ${total}`;
       return `<div class="adc-day" title="${tooltipText}">
         <div class="adc-bar" style="height:${barH}px;background:${barColor};${isToday?'outline:2px solid var(--accent);':''}" ></div>
         <div class="adc-lbl">${day}</div>
@@ -13497,7 +13497,7 @@ function rowsToExcelData(rows) {
       if (Array.isArray(v)) {
         out[label] = k === 'attachments' ? v.map(a => a.name).join(', ') : v.join(', ');
       } else if (typeof v === 'boolean') {
-        out[label] = v ? 'Ya' : 'Tidak';
+        out[label] = v ? 'Yes' : 'No';
       } else if (typeof v === 'string' && /<[a-z][\s\S]*>/i.test(v)) {
         out[label] = htmlToPlainText(v);
       } else {
@@ -13952,35 +13952,35 @@ function logbookExportRows(rows) {
     const savedBody = logbookExportPlainText(r.body || '');
     const autoBody = !savedBody ? logbookExportPlainText(logbookAutoSummary(r) || '') : '';
     return {
-      'Tanggal': r.entry_date || '',
-      'Waktu': r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '',
-      'Judul': r.title || '',
-      'Kategori': r.type || '',
-      'Isi Lengkap': savedBody || autoBody || '[Tidak ada isi catatan tersimpan; hanya judul/metadata yang tersedia]',
-      'Sumber Isi': savedBody ? 'Isi catatan tersimpan' : (autoBody ? 'Ringkasan otomatis dari metadata' : 'Judul/metadata saja'),
+      'Date': r.entry_date || '',
+      'Time': r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '',
+      'Title': r.title || '',
+      'Category': r.type || '',
+      'Full Content': savedBody || autoBody || '[No saved content; only title/metadata available]',
+      'Content Source': savedBody ? 'Saved content' : (autoBody ? 'Auto summary from metadata' : 'Title/metadata only'),
       'Tags': Array.isArray(r.tags) ? r.tags.join(', ') : (r.tags || ''),
-      'Dibuat oleh': r.created_by || '',
-      'Privat': r.is_private ? 'Ya' : 'Tidak',
-      'Lampiran': Array.isArray(r.attachments) ? r.attachments.map(a => [a.name || a.filename || 'Lampiran', a.path || a.url || ''].filter(Boolean).join(' — ')).join('\n') : '',
-      'ID Logbook': r.id || ''
+      'Created By': r.created_by || '',
+      'Private': r.is_private ? 'Yes' : 'No',
+      'Attachments': Array.isArray(r.attachments) ? r.attachments.map(a => [a.name || a.filename || 'Attachment', a.path || a.url || ''].filter(Boolean).join(' — ')).join('\n') : '',
+      'Logbook ID': r.id || ''
     };
   });
 }
 
 async function writeLogbookExport(rows, suffix) {
-  if (!Array.isArray(rows) || !rows.length) { alert('Tidak ada data Logbook untuk diunduh.'); return; }
+  if (!Array.isArray(rows) || !rows.length) { alert('There is no Logbook data to download.'); return; }
   const data = logbookExportRows(rows);
   try {
     if (typeof ExcelJS !== 'undefined') {
       const wb = new ExcelJS.Workbook();
       wb.creator = 'WorkBoard AMS'; wb.created = new Date();
-      const ws = wb.addWorksheet('Logbook Lengkap', { views:[{state:'frozen',ySplit:1}] });
+      const ws = wb.addWorksheet('Logbook', { views:[{state:'frozen',ySplit:1}] });
       ws.columns = [
-        {header:'Tanggal',key:'Tanggal',width:15},{header:'Waktu',key:'Waktu',width:23},
-        {header:'Judul',key:'Judul',width:38},{header:'Kategori',key:'Kategori',width:15},
-        {header:'Isi Lengkap',key:'Isi Lengkap',width:76},{header:'Sumber Isi',key:'Sumber Isi',width:31},
-        {header:'Tags',key:'Tags',width:28},{header:'Dibuat oleh',key:'Dibuat oleh',width:24},
-        {header:'Privat',key:'Privat',width:10},{header:'Lampiran',key:'Lampiran',width:42},{header:'ID Logbook',key:'ID Logbook',width:38}
+        {header:'Date',key:'Date',width:15},{header:'Time',key:'Time',width:23},
+        {header:'Title',key:'Title',width:38},{header:'Category',key:'Category',width:15},
+        {header:'Full Content',key:'Full Content',width:76},{header:'Content Source',key:'Content Source',width:31},
+        {header:'Tags',key:'Tags',width:28},{header:'Created By',key:'Created By',width:24},
+        {header:'Private',key:'Private',width:10},{header:'Attachments',key:'Attachments',width:42},{header:'Logbook ID',key:'Logbook ID',width:38}
       ];
       ws.addRows(data);
       const header = ws.getRow(1);
@@ -13995,11 +13995,11 @@ async function writeLogbookExport(rows, suffix) {
         if(n%2===0) row.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F7F6'}};});
       });
       ws.autoFilter={from:'A1',to:'K'+(data.length+1)};
-      const info=wb.addWorksheet('Petunjuk');
+      const info=wb.addWorksheet('Info');
       info.columns=[{width:28},{width:100}];
-      info.addRow(['Jumlah catatan',data.length]);
-      info.addRow(['Dibuat pada',new Date().toLocaleString('id-ID')]);
-      info.addRow(['Catatan isi','Jika kolom Isi Lengkap berisi ringkasan otomatis, sumber aslinya tidak memiliki body tersimpan. Kolom Sumber Isi membedakannya.']);
+      info.addRow(['Total entries',data.length]);
+      info.addRow(['Created at',new Date().toLocaleString('id-ID')]);
+      info.addRow(['Content note','If Full Content shows an auto summary, the original entry has no saved body. The Content Source column shows which is which.']);
       info.getRow(1).font={bold:true};
       const buffer=await wb.xlsx.writeBuffer();
       const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -14007,9 +14007,9 @@ async function writeLogbookExport(rows, suffix) {
       a.href=url; a.download=`AMS-Logbook-${suffix}-${todayStr()}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     } else if (typeof XLSX !== 'undefined') {
       const ws=XLSX.utils.json_to_sheet(data); ws['!cols']=[{wch:15},{wch:23},{wch:38},{wch:15},{wch:76},{wch:31},{wch:28},{wch:24},{wch:10},{wch:42},{wch:38}];
-      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Logbook Lengkap'); XLSX.writeFile(wb,`AMS-Logbook-${suffix}-${todayStr()}.xlsx`);
-    } else alert('Library Excel belum tersedia. Muat ulang WorkBoard lalu coba lagi.');
-  } catch(e) { console.error(e); alert('Gagal membuat Excel Logbook: '+(e.message||e)); }
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Logbook'); XLSX.writeFile(wb,`AMS-Logbook-${suffix}-${todayStr()}.xlsx`);
+    } else alert('The Excel library is not loaded yet. Reload WorkBoard and try again.');
+  } catch(e) { console.error(e); alert('Could not create the Logbook Excel file: '+(e.message||e)); }
 }
 
 async function fetchAllLogbookForExport() {
@@ -14020,13 +14020,13 @@ async function fetchAllLogbookForExport() {
   }
   return logbookVisibleRows(applyPrivacy(all));
 }
-async function exportLogbookAll(){try{writeLogbookExport(await fetchAllLogbookForExport(),'Semua');}catch(e){console.error(e);alert('Gagal mengunduh semua Logbook: '+(e.message||e));}}
-function exportLogbookDisplayed(){writeLogbookExport(logbookViewCache||[],'Yang-Tampil');}
-function exportSingleLogbook(id){const row=[...(logbookCache||[]),...(logbookViewCache||[])].find(r=>String(r.id)===String(id));if(!row){alert('Catatan Logbook tidak ditemukan. Muat ulang menu Logbook lalu coba lagi.');return;}writeLogbookExport([row],'Satu-Catatan');}
+async function exportLogbookAll(){try{writeLogbookExport(await fetchAllLogbookForExport(),'All');}catch(e){console.error(e);alert('Could not download all Logbook entries: '+(e.message||e));}}
+function exportLogbookDisplayed(){writeLogbookExport(logbookViewCache||[],'Displayed');}
+function exportSingleLogbook(id){const row=[...(logbookCache||[]),...(logbookViewCache||[])].find(r=>String(r.id)===String(id));if(!row){alert('Logbook entry not found. Reload the Logbook page and try again.');return;}writeLogbookExport([row],'Satu-Catatan');}
 
 function updateLogbookSelectionStatus(){
   const el=document.getElementById('logbook-selection-status');
-  if(el) el.textContent=`${selectedLogbookIds.size} catatan dipilih`;
+  if(el) el.textContent=`${selectedLogbookIds.size} entries selected`;
 }
 function toggleLogbookSelection(id,checked){
   const row=[...(logbookCache||[])].find(r=>String(r.id)===String(id));
@@ -14049,29 +14049,29 @@ function selectAllDisplayedLogbook(checked){
 }
 async function deleteLogbookIds(ids,label){
   const unique=[...new Set((ids||[]).map(String))];
-  if(!unique.length){alert('Tidak ada Logbook yang dipilih untuk dihapus.');return;}
+  if(!unique.length){alert('No Logbook entries are selected for deletion.');return;}
   const rows=(logbookCache||[]);
   const permitted=unique.filter(id=>{
     const row=rows.find(r=>String(r.id)===id);
     return row&&canModifySharedRow(row);
   });
   if(!permitted.length){
-    alert('Catatan yang dipilih tidak memiliki izin hapus untuk akun ini.');
+    alert('This account is not allowed to delete the selected entries.');
     return;
   }
 
-  const phrase=`HAPUS ${permitted.length}`;
+  const phrase=`DELETE ${permitted.length}`;
   const typed=prompt(
-    `Konfirmasi ${label}.\n${permitted.length} catatan Logbook akan dihapus permanen.\n\nKetik persis: ${phrase}`,
+    `Confirm ${label}.\n${permitted.length} Logbook entries will be permanently deleted.\n\nType exactly: ${phrase}`,
     ''
   );
   if(typed!==phrase){
-    if(typed!==null) alert('Konfirmasi tidak cocok. Tidak ada data yang dihapus.');
+    if(typed!==null) alert('Confirmation does not match. Nothing was deleted.');
     return;
   }
 
   const statusEl=document.getElementById('logbook-selection-status');
-  if(statusEl) statusEl.textContent='Sedang menghapus...';
+  if(statusEl) statusEl.textContent='Deleting...';
   let deletedIds=[];
   try{
     for(let i=0;i<permitted.length;i+=50){
@@ -14090,32 +14090,32 @@ async function deleteLogbookIds(ids,label){
       await renderLogbook();
       const remaining=notDeleted.length;
       alert(
-        `${deletedIds.length} catatan berhasil dihapus, tetapi ${remaining} catatan tidak terhapus.\n\n`+
-        `Kemungkinan akun ini tidak memiliki izin DELETE pada data tersebut. Catatan yang belum terhapus tetap ada.`
+        `${deletedIds.length} entries deleted, but ${remaining} entries could not be deleted.\n\n`+
+        `This account probably lacks DELETE permission for those entries. The remaining entries are kept.`
       );
       return;
     }
 
     selectedLogbookIds=new Set([...selectedLogbookIds].filter(id=>!deletedSet.has(id)));
     await renderLogbook();
-    alert(`${deletedIds.length} catatan berhasil dihapus dan sudah diverifikasi dari database.`);
+    alert(`${deletedIds.length} entries deleted and verified in the database.`);
   }catch(e){
     console.error('Logbook delete failed:',e);
     await renderLogbook();
-    alert('Penghapusan gagal: '+(e?.message||String(e))+'\n\nData yang gagal dihapus tetap tersimpan.');
+    alert('Delete failed: '+(e?.message||String(e))+'\n\nEntries that failed to delete are kept.');
   }
 }
 
 async function deleteSelectedLogbook(){await deleteLogbookIds([...selectedLogbookIds],'Delete Selected');}
 async function deleteAllLogbook(){
-  if(!isOwner()){alert('Fitur Delete All hanya tersedia untuk Owner. Untuk catatan milik sendiri, gunakan Delete Selected.');return;}
+  if(!isOwner()){alert('Delete All is available to the Owner only. For your own entries, use Delete Selected.');return;}
   try{
     const rows=await fetchAllLogbookForExport();
     const ids=rows.filter(canModifySharedRow).map(r=>r.id);
     const previous=logbookCache; logbookCache=rows;
     await deleteLogbookIds(ids,'Delete All');
     logbookCache=previous;
-  }catch(e){console.error(e);alert('Gagal mengambil daftar Logbook: '+(e.message||e));}
+  }catch(e){console.error(e);alert('Could not load the Logbook list: '+(e.message||e));}
 }
 
 function displayLogbook(data) {
@@ -14157,7 +14157,7 @@ function displayLogbook(data) {
     const allSelected = selectableRows.length > 0 && selectedCount === selectableRows.length;
     const partiallySelected = selectedCount > 0 && selectedCount < selectableRows.length;
     return `<div class="np-index-item ${c}${g.key === activeDay ? ' active' : ''}" onclick="selectLogDay('${g.key}')">
-      <label class="log-day-select-wrap" title="Pilih semua catatan pada tanggal ini" onclick="event.stopPropagation()">
+      <label class="log-day-select-wrap" title="Select all entries on this date" onclick="event.stopPropagation()">
         <input type="checkbox" class="log-day-select-check" ${allSelected ? 'checked' : ''} ${partiallySelected ? 'data-indeterminate="true"' : ''} ${selectableRows.length ? '' : 'disabled'} onchange="toggleLogbookDaySelection('${g.key}', this.checked)">
       </label>
       <div class="log-day-index-main">
@@ -16854,7 +16854,7 @@ function getGPS() {
       return;
     }
     if (!navigator.geolocation) {
-      reject(new Error('Browser ini tidak mendukung pengambilan lokasi. Buka WorkBoard di Chrome/Edge dan izinkan Location.'));
+      reject(new Error('This browser does not support location. Open WorkBoard in Chrome/Edge and allow Location.'));
       return;
     }
 
@@ -16869,7 +16869,7 @@ function getGPS() {
       pos => resolve(toCoordinates(pos)),
       err => {
         if (err.code === 1) {
-          reject(new Error('Izin lokasi ditolak. Aktifkan Location permission untuk situs WorkBoard di pengaturan browser, lalu coba lagi.'));
+          reject(new Error('Location permission was denied. Allow Location for WorkBoard in your browser settings, then try again.'));
           return;
         }
 
@@ -16878,11 +16878,11 @@ function getGPS() {
           pos => resolve(toCoordinates(pos)),
           fallbackErr => {
             const messages = {
-              1: 'Izin lokasi ditolak. Aktifkan Location permission untuk situs WorkBoard di pengaturan browser.',
-              2: 'Lokasi perangkat belum tersedia. Aktifkan Location Services pada Windows, izinkan lokasi untuk browser, lalu coba di dekat jendela atau area terbuka.',
-              3: 'GPS belum merespons setelah dua percobaan. Aktifkan Location Services Windows dan izin lokasi browser, lalu coba lagi.'
+              1: 'Location permission was denied. Allow Location for WorkBoard in your browser settings.',
+              2: 'Device location is not available yet. Turn on Location Services in Windows, allow location for the browser, then try near a window or in an open area.',
+              3: 'GPS did not respond after two attempts. Turn on Windows Location Services and browser location permission, then try again.'
             };
-            reject(new Error(messages[fallbackErr.code] || 'Gagal membaca lokasi perangkat.'));
+            reject(new Error(messages[fallbackErr.code] || 'Could not read the device location.'));
           },
           { enableHighAccuracy: false, timeout: 25000, maximumAge: 15000 }
         );
@@ -16906,7 +16906,7 @@ async function getVerifiedOfficeGPS() {
   const distance = distanceFromAmsOfficeMeters(gps.lat, gps.lng);
   if (distance > AMS_ATTENDANCE_RADIUS_METERS) {
     throw new Error(
-      `Absensi hanya dapat dilakukan di area kantor AMS. Lokasi perangkat terdeteksi sekitar ${Math.round(distance)} meter dari titik kantor (batas ${AMS_ATTENDANCE_RADIUS_METERS} meter).`
+      `Attendance can only be recorded at the AMS office. Your device is about ${Math.round(distance)} meters from the office point (limit ${AMS_ATTENDANCE_RADIUS_METERS} meters).`
     );
   }
   return gps;
@@ -16968,7 +16968,7 @@ function takeSelfie() {
     };
 
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-      reject(new Error('Browser ini tidak mendukung akses kamera langsung. Buka WorkBoard melalui Chrome atau Edge versi terbaru dan pastikan menggunakan HTTPS.'));
+      reject(new Error('This browser does not support direct camera access. Open WorkBoard in the latest Chrome or Edge over HTTPS.'));
       return;
     }
 
@@ -16978,14 +16978,14 @@ function takeSelfie() {
     modal.innerHTML = `
       <div style="width:min(560px,100%);background:#FAF8F4;border:1px solid #C8D6DE;border-radius:16px;padding:16px;box-shadow:0 18px 55px rgba(0,0,0,.3)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
-          <div style="font-size:16px;font-weight:800;color:#2A2622">📸 Selfie Absensi</div>
-          <button type="button" id="attendance-camera-close" class="btn-sm">Batal</button>
+          <div style="font-size:16px;font-weight:800;color:#2A2622">📸 Attendance Selfie</div>
+          <button type="button" id="attendance-camera-close" class="btn-sm">Cancel</button>
         </div>
         <div id="attendance-camera-status" style="font-size:12px;color:#6B6259;margin-bottom:10px">Menghubungkan kamera...</div>
         <video id="attendance-camera-video" autoplay playsinline muted style="display:block;width:100%;max-height:58vh;min-height:220px;object-fit:cover;background:#182323;border-radius:10px;transform:scaleX(-1)"></video>
         <canvas id="attendance-camera-canvas" style="display:none"></canvas>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-          <button type="button" id="attendance-camera-capture" class="btn-sm btn-primary" disabled>Ambil Foto</button>
+          <button type="button" id="attendance-camera-capture" class="btn-sm btn-primary" disabled>Take Photo</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -16999,7 +16999,7 @@ function takeSelfie() {
 
     captureBtn.onclick = async () => {
       try {
-        if (!video.videoWidth || !video.videoHeight) throw new Error('Kamera belum siap. Tunggu beberapa detik lalu coba lagi.');
+        if (!video.videoWidth || !video.videoHeight) throw new Error('The camera is not ready yet. Wait a few seconds and try again.');
         const canvas = modal.querySelector('#attendance-camera-canvas');
         const maxWidth = 1280;
         const scale = Math.min(1, maxWidth / video.videoWidth);
@@ -17016,9 +17016,9 @@ function takeSelfie() {
         const compressed = await compressAttendancePhoto(photo);
         finish(compressed || photo);
       } catch (err) {
-        status.textContent = err.message || 'Foto tidak dapat diproses. Silakan coba lagi.';
+        status.textContent = err.message || 'The photo could not be processed. Please try again.';
         captureBtn.disabled = false;
-        captureBtn.textContent = 'Ambil Foto';
+        captureBtn.textContent = 'Take Photo';
       }
     };
 
@@ -17035,22 +17035,22 @@ function takeSelfie() {
       video.srcObject = stream;
       video.onloadedmetadata = () => {
         video.play().then(() => {
-          status.textContent = 'Pastikan wajah terlihat jelas, lalu klik Ambil Foto.';
+          status.textContent = 'Make sure your face is clearly visible, then click Take Photo.';
           captureBtn.disabled = false;
         }).catch(() => {
-          status.textContent = 'Kamera terbuka, tetapi preview belum dapat diputar. Periksa izin kamera browser.';
+          status.textContent = 'The camera opened but the preview cannot play. Check the browser camera permission.';
         });
       };
     }).catch(err => {
-      let message = 'Kamera tidak dapat diakses.';
+      let message = 'The camera cannot be accessed.';
       if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-        message = 'Izin kamera ditolak. Izinkan akses Camera untuk situs WorkBoard di pengaturan browser, lalu coba lagi.';
+        message = 'Camera permission was denied. Allow Camera for WorkBoard in your browser settings, then try again.';
       } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
-        message = 'Kamera tidak ditemukan pada laptop ini. Pastikan webcam terpasang dan terdeteksi Windows.';
+        message = 'No camera found on this laptop. Make sure a webcam is connected and detected by Windows.';
       } else if (err && (err.name === 'NotReadableError' || err.name === 'TrackStartError')) {
-        message = 'Kamera sedang digunakan aplikasi lain. Tutup aplikasi kamera/video call lain, lalu coba lagi.';
+        message = 'The camera is being used by another app. Close other camera or video call apps, then try again.';
       } else if (err && (err.name === 'OverconstrainedError')) {
-        message = 'Kamera tidak mendukung pengaturan yang diminta. Coba gunakan webcam lain.';
+        message = 'The camera does not support the requested settings. Try another webcam.';
       }
       finish(null, new Error(message));
     });
@@ -17256,7 +17256,7 @@ async function _doClockInProcess(user, now, today, terlambatMenit, status, keter
   try {
     gps = await getVerifiedOfficeGPS();
   } catch (e) {
-    alert(e.message || 'Lokasi kantor tidak dapat diverifikasi. Absensi tidak disimpan.');
+    alert(e.message || 'Office location could not be verified. Attendance was not saved.');
     cancelClockIn();
     return;
   }
@@ -17319,7 +17319,7 @@ async function doClockOut(recordId) {
   try {
     gps = await getVerifiedOfficeGPS();
   } catch (e) {
-    alert(e.message || 'Lokasi kantor tidak dapat diverifikasi. Clock Out tidak disimpan.');
+    alert(e.message || 'Office location could not be verified. Clock Out was not saved.');
     await renderAbsen();
     return;
   }
@@ -17389,7 +17389,7 @@ function attendanceJobTitle(userName) {
     'elsanty mulyasmi': 'Admin Digital Marketing',
     'elsa': 'Admin Digital Marketing'
   };
-  return titles[key] || 'Belum diatur';
+  return titles[key] || 'Not set';
 }
 
 async function renderAbsenRekap() {
@@ -17482,16 +17482,16 @@ async function renderAbsenRekap() {
     absenRekapCache = filtered;
     if (!filtered.length) {
       container.innerHTML = `<div style="color:var(--text3);font-size:13px;padding:16px 0">
-        Belum ada data absensi ${isMonthlyView ? `pada bulan <strong>${escHtml(displayPeriod)}</strong>` : `pada tanggal <strong>${escHtml(filterDate)}</strong>`}.
-        <span style="display:block;font-size:11px;margin-top:4px">${isMonthlyView ? 'Pilih bulan lain atau kosongkan pilihan bulan untuk kembali ke tampilan harian.' : 'Bagian ini mengikuti filter tanggal di atas.'}</span>
+        No attendance data yet ${isMonthlyView ? `for <strong>${escHtml(displayPeriod)}</strong>` : `on <strong>${escHtml(filterDate)}</strong>`}.
+        <span style="display:block;font-size:11px;margin-top:4px">${isMonthlyView ? 'Pick another month, or clear the month to go back to the daily view.' : 'This section follows the date filter above.'}</span>
       </div>`;
       return;
     }
 
     const isAdmin = isOwner();
     const monthlyHeading = isMonthlyView ? `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:10px 12px;background:#F8EEF1;border:1px solid #E1C8CF;border-radius:9px">
-      <strong style="font-size:13px;color:#6E3F4B">Rekap Absensi ${escHtml(displayPeriod)}</strong>
-      <span style="font-size:11px;color:#6E3F4B">${filtered.length} catatan · ${new Set(filtered.map(r=>r.user_name)).size} karyawan</span>
+      <strong style="font-size:13px;color:#6E3F4B">Attendance Summary ${escHtml(displayPeriod)}</strong>
+      <span style="font-size:11px;color:#6E3F4B">${filtered.length} records · ${new Set(filtered.map(r=>r.user_name)).size} employees</span>
     </div>` : '';
 
     let tableHtml = `${monthlyHeading}<div style="overflow-x:auto"><table class="task-table" style="min-width:${isMonthlyView ? '930px' : '680px'}">
@@ -17534,9 +17534,9 @@ async function renderAbsenRekap() {
     if (requestSeq !== absenRekapRequestSeq) return;
     console.error('Attendance summary load failed:', e);
     container.innerHTML = `<div style="padding:14px;border:1px solid #E8B4B4;border-radius:9px;background:#FFF7F7;color:#991B1B;font-size:12px">
-      <strong>Data attendance belum berhasil dimuat.</strong>
+      <strong>Attendance data could not be loaded.</strong>
       <div style="margin:5px 0 9px">${escHtml(e.message || 'Terjadi gangguan koneksi.')}</div>
-      <button class="btn-sm" onclick="renderAbsenRekap()"><i class="ti ti-refresh"></i> Coba Muat Ulang</button>
+      <button class="btn-sm" onclick="renderAbsenRekap()"><i class="ti ti-refresh"></i> Try Again</button>
     </div>`;
   }
 }
@@ -19006,7 +19006,7 @@ document.addEventListener('change', (event) => {
 let absenMonthlyArchiveReady = null;
 
 function absenMonthBounds(monthValue) {
-  if (!/^\d{4}-\d{2}$/.test(monthValue || '')) throw new Error('Pilih bulan arsip terlebih dahulu.');
+  if (!/^\d{4}-\d{2}$/.test(monthValue || '')) throw new Error('Pick the archive month first.');
   const [year, month] = monthValue.split('-').map(Number);
   const start = `${year}-${String(month).padStart(2,'0')}-01`;
   const endDate = new Date(Date.UTC(year, month, 1));
@@ -19094,7 +19094,7 @@ async function exportAbsenMonthlyExcel() {
     leaveRows = await fetchAllLeaveForMonth(start, end);
     if (!rows.length && !leaveRows.length) {
       if (statusEl) statusEl.textContent = 'No records found for this month.';
-      alert('Tidak ada data attendance maupun leave request pada bulan tersebut.');
+      alert('There is no attendance or leave request data for that month.');
       return;
     }
 
@@ -19104,10 +19104,10 @@ async function exportAbsenMonthlyExcel() {
     wb.subject = `Attendance archive ${monthValue}`;
     wb.calcProperties = { calcMode:'auto', fullCalcOnLoad:true, forceFullCalc:true };
     // Formal monthly report sheet (summary + daily attendance table).
-    const report = wb.addWorksheet('Laporan Absensi', { views: [{ state:'frozen', ySplit:8, showGridLines:false }] });
+    const report = wb.addWorksheet('Attendance Report', { views: [{ state:'frozen', ySplit:8, showGridLines:false }] });
     report.properties.defaultRowHeight = 21;
     report.mergeCells('A1:J1');
-    report.getCell('A1').value = 'LAPORAN ABSENSI KEHADIRAN KARYAWAN';
+    report.getCell('A1').value = 'EMPLOYEE ATTENDANCE REPORT';
     report.getCell('A1').font = { name:'Arial', bold:true, size:16, color:{argb:'FF222222'} };
     report.getCell('A1').alignment = { horizontal:'center', vertical:'middle' };
     report.getRow(1).height = 32;
@@ -19115,18 +19115,18 @@ async function exportAbsenMonthlyExcel() {
     report.getCell('A2').value = 'PT. ANDRIKA MITRA SOLUSI';
     report.getCell('A2').font = { name:'Arial', bold:true, size:11, color:{argb:'FF555555'} };
     report.getCell('A2').alignment = { horizontal:'center' };
-    report.mergeCells('A4:B4'); report.getCell('A4').value = 'Periode';
+    report.mergeCells('A4:B4'); report.getCell('A4').value = 'Period';
     report.getCell('C4').value = monthValue;
-    report.mergeCells('A5:B5'); report.getCell('A5').value = 'Tanggal cetak';
+    report.mergeCells('A5:B5'); report.getCell('A5').value = 'Printed on';
     report.mergeCells('C5:D5'); report.getCell('C5').value = new Date().toLocaleDateString('id-ID');
     report.mergeCells('F4:I4');
-    report.getCell('F4').value = 'RINGKASAN KEHADIRAN';
+    report.getCell('F4').value = 'ATTENDANCE SUMMARY';
     const summaryItems = [
-      ['Jumlah Karyawan', null],
-      ['Total Catatan Absensi', null],
-      ['Hadir', null],
-      ['Terlambat', null],
-      ['Izin / Sakit / Cuti', null],
+      ['Employees', null],
+      ['Total Attendance Records', null],
+      ['Present', null],
+      ['Late', null],
+      ['Leave / Sick / Time Off', null],
       ['Alpa', null]
     ];
     summaryItems.forEach((item, i) => {
@@ -19140,7 +19140,7 @@ async function exportAbsenMonthlyExcel() {
     report.getCell('A8').font = { bold:true, size:11, color:{argb:'FFFFFFFF'} };
     report.getCell('A8').fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FFB5121B'} };
     report.getCell('A8').alignment = { vertical:'middle' };
-    const reportHeaders = ['No','Tanggal','Nama Karyawan','Jam Masuk','Jam Pulang','Total Jam','Terlambat (menit)','Status','Keterangan','Jabatan'];
+    const reportHeaders = ['No','Date','Employee','Clock In','Clock Out','Total Hours','Late (minutes)','Status','Notes','Job Title'];
     reportHeaders.forEach((h, i) => {
       const c = report.getCell(9, i+1); c.value = h;
       c.font = { bold:true, color:{argb:'FFFFFFFF'}, size:9 };
@@ -19195,7 +19195,7 @@ async function exportAbsenMonthlyExcel() {
     [7,14,25,13,13,13,17,15,34,27].forEach((w,i)=>report.getColumn(i+1).width=w);
     report.autoFilter = { from:{row:9,column:1}, to:{row:9+rows.length,column:10} };
     report.mergeCells(`A${10+rows.length}:J${10+rows.length}`);
-    report.getCell(`A${10+rows.length}`).value = 'Catatan: Foto clock-in dan clock-out tersedia pada sheet Attendance Detail. Data GPS dan foto tetap disimpan pada sheet detail.';
+    report.getCell(`A${10+rows.length}`).value = 'Note: Clock-in and clock-out photos are in the Attendance Detail sheet, together with GPS data.';
     report.getCell(`A${10+rows.length}`).font = { italic:true, size:9, color:{argb:'FF666666'} };
     report.getCell(`A${10+rows.length}`).alignment = { wrapText:true };
     report.getRow(10+rows.length).height = 28;
@@ -19214,9 +19214,9 @@ async function exportAbsenMonthlyExcel() {
     // Employee-level monthly recap with live Excel formulas.
     const empNames = [...new Set(rows.map(r => (r.user_name || '').trim()).filter(Boolean))]
       .sort((a,b) => a.localeCompare(b, 'id'));
-    const emp = wb.addWorksheet('Rekap per Karyawan', { views:[{state:'frozen', ySplit:5, showGridLines:false}] });
+    const emp = wb.addWorksheet('Summary per Employee', { views:[{state:'frozen', ySplit:5, showGridLines:false}] });
     emp.mergeCells('A1:L1');
-    emp.getCell('A1').value = 'REKAP ABSENSI PER KARYAWAN';
+    emp.getCell('A1').value = 'ATTENDANCE SUMMARY PER EMPLOYEE';
     emp.getCell('A1').font = { name:'Arial', bold:true, size:16, color:{argb:'FF222222'} };
     emp.getCell('A1').alignment = { horizontal:'center', vertical:'middle' };
     emp.getRow(1).height = 30;
@@ -19224,11 +19224,11 @@ async function exportAbsenMonthlyExcel() {
     emp.getCell('A2').value = 'PT. ANDRIKA MITRA SOLUSI';
     emp.getCell('A2').font = { name:'Arial', bold:true, size:11, color:{argb:'FF555555'} };
     emp.getCell('A2').alignment = { horizontal:'center' };
-    emp.mergeCells('A3:B3'); emp.getCell('A3').value = 'Periode';
+    emp.mergeCells('A3:B3'); emp.getCell('A3').value = 'Period';
     emp.getCell('C3').value = monthValue;
-    emp.mergeCells('E3:L3'); emp.getCell('E3').value = 'Perhitungan otomatis menggunakan formula Excel';
+    emp.mergeCells('E3:L3'); emp.getCell('E3').value = 'Calculated automatically with Excel formulas';
     emp.getCell('E3').font = { italic:true, size:9, color:{argb:'FF666666'} };
-    const empHeaders = ['No','Nama Karyawan','Jabatan','Total Catatan','Hadir','Terlambat','Izin','Sakit','Cuti','Alpa','Total Menit Terlambat','Total Jam Kerja'];
+    const empHeaders = ['No','Employee','Job Title','Total Records','Present','Late','Leave','Sick','Time Off','Absent','Total Late Minutes','Total Work Hours'];
     empHeaders.forEach((h,i) => {
       const c=emp.getCell(5,i+1); c.value=h;
       c.font={bold:true,color:{argb:'FFFFFFFF'},size:9};
@@ -19242,12 +19242,12 @@ async function exportAbsenMonthlyExcel() {
       emp.getCell(r,1).value=i+1;
       emp.getCell(r,2).value=name;
       emp.getCell(r,3).value=attendanceJobTitle(name);
-      emp.getCell(r,4).value={formula:`COUNTIF('Laporan Absensi'!$C$10:$C$${lastDataRow},B${r})`};
+      emp.getCell(r,4).value={formula:`COUNTIF('Attendance Report'!$C$10:$C$${lastDataRow},B${r})`};
       ['hadir','terlambat','izin','sakit','cuti','alpa'].forEach((status,j) => {
-        emp.getCell(r,5+j).value={formula:`COUNTIFS('Laporan Absensi'!$C$10:$C$${lastDataRow},B${r},'Laporan Absensi'!$H$10:$H$${lastDataRow},"${status}")`};
+        emp.getCell(r,5+j).value={formula:`COUNTIFS('Attendance Report'!$C$10:$C$${lastDataRow},B${r},'Attendance Report'!$H$10:$H$${lastDataRow},"${status}")`};
       });
-      emp.getCell(r,11).value={formula:`SUMIF('Laporan Absensi'!$C$10:$C$${lastDataRow},B${r},'Laporan Absensi'!$G$10:$G$${lastDataRow})`};
-      emp.getCell(r,12).value={formula:`SUMIF('Laporan Absensi'!$C$10:$C$${lastDataRow},B${r},'Laporan Absensi'!$F$10:$F$${lastDataRow})`};
+      emp.getCell(r,11).value={formula:`SUMIF('Attendance Report'!$C$10:$C$${lastDataRow},B${r},'Attendance Report'!$G$10:$G$${lastDataRow})`};
+      emp.getCell(r,12).value={formula:`SUMIF('Attendance Report'!$C$10:$C$${lastDataRow},B${r},'Attendance Report'!$F$10:$F$${lastDataRow})`};
       for(let c=1;c<=12;c++){
         const cell=emp.getCell(r,c);
         cell.font={name:'Arial',size:9,color:{argb:'FF222222'}};
@@ -19345,13 +19345,13 @@ async function exportAbsenMonthlyExcel() {
     if (statusEl) statusEl.textContent = `Excel generated (${rows.length} attendance rows; ${leaveRows.length} leave requests). Verify the downloaded file before deleting archived attendance.`;
     // Successful export must not trigger a popup or delete anything.
     // Supabase attendance remains intact until a separate, explicit Owner archive action is added.
-    if (statusEl) statusEl.textContent = `Export selesai: ${rows.length} catatan absensi dan ${leaveRows.length} leave request. File Excel sudah diunduh. Data Supabase tetap aman dan tidak dihapus.`;
+    if (statusEl) statusEl.textContent = `Export complete: ${rows.length} attendance records and ${leaveRows.length} leave requests. The Excel file has been downloaded. Data in Supabase is kept and not deleted.`;
     const deleteBtn = document.getElementById('absen-archive-delete-btn');
     if (deleteBtn) deleteBtn.style.display = 'inline-flex';
   } catch (error) {
     console.error('Monthly attendance export failed:', error);
-    if (statusEl) statusEl.textContent = 'Export gagal. Data absensi tidak dihapus.';
-    alert('Export gagal. Data absensi TIDAK dihapus. Coba ulangi saat koneksi stabil. Detail: ' + (error.message || error));
+    if (statusEl) statusEl.textContent = 'Export failed. Attendance data was not deleted.';
+    alert('Export failed. Attendance data was NOT deleted. Try again when the connection is stable. Details: ' + (error.message || error));
   } finally {
     if (button) button.disabled = false;
   }
@@ -19360,14 +19360,14 @@ async function exportAbsenMonthlyExcel() {
 async function deleteArchivedAttendanceMonth() {
   if (!isOwner()) return alert('Owner access required.');
   const archive = absenMonthlyArchiveReady;
-  if (!archive) return alert('Export bulan yang dipilih terlebih dahulu. Tombol hapus hanya aktif setelah file Excel berhasil dibuat.');
-  const confirmation = `Ketik HAPUS SEMUA ${archive.monthValue} untuk menghapus ${archive.exportedCount} data attendance bulan tersebut dari Supabase.`;
+  if (!archive) return alert('Export the selected month first. Delete is only available after the Excel file is created.');
+  const confirmation = `Type DELETE ALL ${archive.monthValue} to delete ${archive.exportedCount} attendance records for that month from Supabase.`;
   const typed = prompt(confirmation);
-  if (typed !== `HAPUS SEMUA ${archive.monthValue}`) return alert('Konfirmasi tidak cocok. Tidak ada data yang dihapus.');
+  if (typed !== `DELETE ALL ${archive.monthValue}`) return alert('Confirmation does not match. Nothing was deleted.');
 
   const button = document.getElementById('absen-archive-delete-btn');
   const statusEl = document.getElementById('absen-archive-status');
-  if (button) { button.disabled = true; button.innerHTML = '<i class="ti ti-loader-2"></i> Menghapus...'; }
+  if (button) { button.disabled = true; button.innerHTML = '<i class="ti ti-loader-2"></i> Deleting...'; }
 
   try {
     // Re-read exact record IDs immediately before deletion; never touch leave_requests.
@@ -19385,7 +19385,7 @@ async function deleteArchivedAttendanceMonth() {
     }
     if (ids.length !== archive.exportedCount) {
       absenMonthlyArchiveReady = null;
-      throw new Error(`Jumlah data saat ini ${ids.length}, sedangkan saat export ${archive.exportedCount}. Penghapusan dibatalkan. Silakan export ulang.`);
+      throw new Error(`There are now ${ids.length} records, but ${archive.exportedCount} were exported. Delete cancelled. Please export again.`);
     }
     let deleted = 0;
     for (let i = 0; i < ids.length; i += 100) {
@@ -19395,26 +19395,26 @@ async function deleteArchivedAttendanceMonth() {
       );
       if (error) throw error;
       deleted += (data || []).length;
-      if (statusEl) statusEl.textContent = `Menghapus attendance di Supabase: ${deleted}/${ids.length}...`;
+      if (statusEl) statusEl.textContent = `Deleting attendance in Supabase: ${deleted}/${ids.length}...`;
     }
-    if (deleted !== ids.length) throw new Error(`Terhapus ${deleted} dari ${ids.length} data. Periksa kembali rekap attendance.`);
+    if (deleted !== ids.length) throw new Error(`Deleted ${deleted} of ${ids.length} records. Please check the attendance summary.`);
     // Hapus juga file foto bulan tersebut di hosting
     let photoNote = '';
     try {
-      if (statusEl) statusEl.textContent = 'Menghapus foto absen di hosting...';
+      if (statusEl) statusEl.textContent = 'Deleting attendance photos on the server...';
       const r = await attPhotoApi({ action: 'delete_month', month: archive.monthValue });
-      photoNote = ` ${r.deleted || 0} file foto di hosting juga dihapus.`;
+      photoNote = ` ${r.deleted || 0} photo files on the server were also deleted.`;
     } catch (e) {
-      photoNote = ' (Foto di hosting belum terhapus: ' + (e.message || e) + ')';
+      photoNote = ' (Photos on the server were not deleted: ' + (e.message || e) + ')';
     }
     absenMonthlyArchiveReady = null;
-    if (statusEl) statusEl.textContent = `${deleted} data attendance bulan ${archive.monthValue} berhasil dihapus dari Supabase. Leave Requests tidak dihapus.`;
-    alert(`${deleted} data attendance bulan ${archive.monthValue} berhasil dihapus dari Supabase.${photoNote} Data Leave Requests tetap ada.`);
+    if (statusEl) statusEl.textContent = `${deleted} attendance records for ${archive.monthValue} were deleted from Supabase. Leave Requests were not deleted.`;
+    alert(`${deleted} attendance records for ${archive.monthValue} were deleted from Supabase.${photoNote} Leave Requests are kept.`);
     await renderAbsenRekap();
   } catch (error) {
     console.error('Attendance archive deletion failed:', error);
-    alert('Penghapusan attendance tidak selesai: ' + (error.message || error));
-    if (statusEl) statusEl.textContent = 'Penghapusan belum terverifikasi selesai. Periksa rekap lalu export ulang bila diperlukan.';
+    alert('Attendance delete did not finish: ' + (error.message || error));
+    if (statusEl) statusEl.textContent = 'Delete could not be verified as complete. Check the summary and export again if needed.';
   } finally {
     if (button) {
       button.disabled = false;
@@ -19455,7 +19455,7 @@ function exportAbsenToExcel() {
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = Object.keys(rows[0]).map(k => ({ wch: Math.max(k.length + 2, 18) }));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
+  XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
   XLSX.writeFile(wb, 'Absensi_AMS_' + filterDate + '.xlsx');
 }
 
@@ -19506,7 +19506,7 @@ function exportAbsenToPDF() {
 
   doc.setFontSize(7); doc.setTextColor(150);
   doc.text('WorkBoard AMS — PT. Andrika Mitra Solusi', 14, 204);
-  doc.text('Total: ' + rows.length + ' karyawan', 248, 204);
+  doc.text('Total: ' + rows.length + ' employees', 248, 204);
   doc.save('Absensi_AMS_' + filterDate + '.pdf');
 }
 // Auto-refresh rekap absensi setiap 30 detik saat panel absen aktif
