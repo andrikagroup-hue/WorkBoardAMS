@@ -3944,6 +3944,16 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-chat .chat-compose textarea { background:#fff; border-radius:15px; }
 #panel-chat .chat-bubble { border-radius:16px; box-shadow:0 5px 12px rgba(45,58,54,.045); }
 
+/* ---------- Help / FAQ ---------- */
+.faq-guide { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:22px; }
+.faq-guide-title { font-size:16px; font-weight:800; margin-bottom:12px; color:var(--text1,var(--text)); }
+.faq-guide-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+.faq-step { position:relative; background:var(--bg2,#F6F4EF); border-radius:12px; padding:14px 12px 12px; display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--text2); line-height:1.45; }
+.faq-step > i { font-size:22px; color:#1F4443; }
+.faq-step b { font-size:14px; color:var(--text1,var(--text)); }
+.faq-step-num { position:absolute; top:10px; right:12px; font-size:12px; font-weight:800; color:var(--text3); }
+.faq-sec-title { font-size:16px; font-weight:800; color:var(--text1,var(--text)); padding:8px 0; border-bottom:2px solid #1F4443; margin-bottom:10px; }
+
 /* ---------- Tracker (clean) ---------- */
 #panel-tracker .pt-clean-stats { background:none; border:none; padding:0; margin-bottom:14px; }
 #panel-tracker .pt-clean-stats .tracker-visual-inner { padding:0; }
@@ -7141,8 +7151,8 @@ ON CONFLICT DO NOTHING;</code>
 
       <!-- ── FAQ / Panduan ──────────────────────── -->
       <div class="panel" id="panel-faq">
-        <div style="max-width:720px;margin:0 auto">
-          <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:var(--radius-lg);padding:20px 24px;color:#fff;margin-bottom:18px">
+        <div style="max-width:820px;margin:0 auto">
+          <div style="background:linear-gradient(135deg,#1F4443,#2F6364);border-radius:var(--radius-lg);padding:20px 24px;color:#fff;margin-bottom:18px">
             <div class="faq-premium-title"><span class="premium-title-icon"><i class="ti ti-book-2"></i></span><span>WorkBoard Guide & FAQ</span></div>
             <div style="font-size:12px;opacity:0.85">PT. Andrika Mitra Solusi — Daily Company Management</div>
           </div>
@@ -18561,94 +18571,110 @@ function renderFaq() {
 
   const faqs = [
     {
-      section: '🚀 Getting Started with WorkBoard',
+      section: '🚀 Getting Started',
       items: [
-        { q: 'How do I log in?', a: 'Use your verified email and password, or choose <strong>Continue with Google</strong>. After sign-in, WorkBoard loads your active profile and role from <code>workboard_profiles</code>. Use <strong>Sign Out</strong> when you need to leave the account.' },
-        { q: 'What are the WorkBoard roles?', a: '<strong>Owner</strong> is reserved for Ratu. New users can register as <strong>Staff</strong> or <strong>Management</strong>. Ratu can correct a role later in Users & Access.' },
-        { q: 'Is data stored in the cloud?', a: 'Yes. All data is stored in Supabase (cloud database). It can be accessed from a phone, desktop, or any browser as long as you\'re connected to the internet.' },
+        { q: 'What is WorkBoard?', a: 'WorkBoard is the PT AMS daily work app: attendance, schedule, team to-dos, meeting minutes, projects, notes, chat, and reports — all in one place.' },
+        { q: 'How do I sign in?', a: 'Use your email and password, or <strong>Continue with Google</strong>. New users register first; the Owner then activates the account. If you cannot sign in, contact Ratu.' },
+        { q: 'What is on the left menu?', a: '<strong>Daily</strong> (Schedule, To Do) · <strong>Workspace</strong> (Project Portfolio, Minutes of Meeting, Tracker) · <strong>Notes</strong> · <strong>Work Talk</strong> · <strong>Attendance</strong> · <strong>Report</strong> · <strong>Resources</strong> · <strong>Help</strong> · <strong>Owner Controls</strong>. Some menus are only visible to the Owner or Management.' },
+        { q: 'What do the roles mean?', a: '<strong>Owner</strong> (Ratu): full access, approves leave, manages users. <strong>Management</strong>: can see Report. <strong>Staff</strong>: daily work features.' },
+        { q: 'What do the Export and Work Alarm buttons at the top do?', a: '<strong>Export</strong> downloads the page you are viewing as Excel or PDF (for Minutes of Meeting it downloads the MoM files). <strong>Work Alarm</strong> sets reminders for the work rhythm.' },
+      ]
+    },
+    {
+      section: '👥 Attendance',
+      items: [
+        { q: 'How do I Clock In and Clock Out?', a: 'Open <strong>Attendance</strong> and press the big green <strong>Clock In</strong> button. WorkBoard takes a selfie and checks your GPS is in the office area. At the end of the day press the orange <strong>Clock Out</strong> button the same way.' },
+        { q: 'What if I am late?', a: 'After the start time, WorkBoard asks for a short reason before Clock In. The reason is shown next to your attendance.' },
+        { q: 'How do I request Leave, Sick, or Time Off?', a: 'In Attendance, click <strong>+ Request</strong> → choose <strong>Leave</strong>, <strong>Sick</strong>, or <strong>Time Off</strong> → pick the date (leave <strong>To</strong> empty for one day) → reason is optional → <strong>Send</strong>.' },
+        { q: 'What is the difference between Leave and Time Off?', a: '<strong>Leave</strong> = <em>izin</em>: a short absence for a personal matter (may reduce salary). <strong>Time Off</strong> = <em>cuti</em>: planned days off from the annual leave quota. <strong>Sick</strong> = <em>sakit</em>.' },
+        { q: 'Who approves requests?', a: 'Only the <strong>Owner</strong>. The Owner changes the <strong>Status</strong> dropdown in the request table to Approved or Rejected. Staff see their own status: Waiting, Approved, or Rejected. Only approved requests appear in the attendance summary.' },
+        { q: 'Where is the monthly attendance recap?', a: 'At the bottom of Attendance (choose the month), and in <strong>Report → Attendance</strong>. The Owner can export the month to Excel.' },
       ]
     },
     {
       section: '📅 Schedule',
       items: [
-        { q: 'How do I add a schedule item?', a: 'Open Schedule, click the empty space next to an hour (8–17), type the activity, and press Enter. To add a location or make it private, click the pencil on the item.' },
-        { q: 'What do the Schedule categories mean?', a: 'General, Important, Meeting, and Urgent describe the kind or priority of a plan. Completion is handled with the Done action, not by choosing a color.' },
-        { q: 'What is Private mode?', a: 'A schedule item set to Private can only be seen by you. Public items can be seen by all team members.' },
+        { q: 'How do I add a schedule item?', a: 'Open <strong>Daily → Schedule</strong>, click the empty space next to an hour (8–17), type the activity, and press <strong>Enter</strong>. It is saved immediately.' },
+        { q: 'How do I edit, add a location, or make it private?', a: 'Click the <strong>pencil</strong> on the item. You can change the time, title, location, category, and visibility.' },
+        { q: 'What do Done, Waiting, and Tomorrow do?', a: '<strong>Done</strong> marks it finished, <strong>Waiting</strong> marks it as waiting on someone else, <strong>Tomorrow</strong> moves it to the next day.' },
+        { q: 'What is Coming Up?', a: 'The right column shows the next planned activities after the date you are viewing. Click a date to open it.' },
+        { q: 'Why did old schedules disappear?', a: 'Past schedule items are deleted automatically every night to keep the database light.' },
       ]
     },
     {
-      section: '⏱️ Time Plan Tracker',
+      section: '✅ To Do (team tasks)',
       items: [
-        { q: 'What\'s the difference between Tracker and Schedule?', a: 'Schedule is for recording hourly plans within a day. Tracker is for monitoring the progress of tasks/work per day — its status can be updated (Not Started, In Progress, Done, etc.).' },
-        { q: 'What is the Project/Milestone Tracker?', a: 'At the bottom of Tracker there\'s a Project Tracker for monitoring long-term project milestones, not just daily ones.' },
-        { q: 'What do the tracker statuses mean?', a: '⬜ Not Started · 🔵 In Progress · ✅ Done · ⏸️ On Hold · ⏭️ Skipped.' },
+        { q: 'How do I give someone a task?', a: 'Open <strong>Daily → To Do</strong>, type the task, choose the person in <strong>Assign to</strong> (pick from the list), choose priority, and click <strong>Add</strong>. Then just tell them: "please check To Do".' },
+        { q: 'How do I see who has not finished?', a: 'Each person has their own card with a red "x not done" label. The pills at the top show how many open tasks each person has — click a name to jump to their card.' },
+        { q: 'How do I mark a task done?', a: 'Click the circle on the left of the task. Done tasks move into <strong>Show done</strong>. The assignee, the creator, or the Owner can tick it.' },
+        { q: 'Who can edit or delete a task?', a: 'The person who created it, or the Owner.' },
+        { q: 'New employee does not appear in Assign to?', a: 'Names come from active accounts. Once their account is active, refresh the page and the name appears.' },
       ]
     },
     {
-      section: '👥 Attendance & Leave',
+      section: '💼 Workspace',
       items: [
-        { q: 'How do I Clock In/Out?', a: 'Open the <strong>Attendance</strong> panel, click the <strong>Clock In</strong> button. The system will ask for a photo and GPS location. Click <strong>Clock Out</strong> when you\'re done working.' },
-        { q: 'How do I request leave/sick leave/time off?', a: 'In Attendance, click <strong>+ Request</strong>, pick Leave / Sick / Time Off, choose the date (To is optional for one day), then click Send. The initial status is <strong>Pending</strong> until reviewed by Management or Owner.' },
-        { q: 'How are leave requests managed?', a: '<strong>Management or Owner</strong> open <strong>Attendance</strong> and change the dropdown on each request to Approve or Reject. Only Owner can delete a request.' },
-        { q: 'What do the leave statuses mean?', a: '⏳ Pending = waiting for Management/Owner review · ✅ Approved = approved · ❌ Rejected = rejected (a reviewer note may be included).' },
+        { q: 'What is Project Portfolio?', a: 'The list of opportunities, quotations, and orders: reference number, customer/vendor, value, status (Process, Waiting, Upcoming, Won, Lost, Discontinued) and attachments.' },
+        { q: 'How do I write Minutes of Meeting?', a: 'Open <strong>Workspace → Minutes of Meeting</strong> → <strong>+ New MoM</strong>. Fill the meeting info, then add points under each group. Click <strong>Save MoM</strong>.' },
+        { q: 'How do I download MoM?', a: 'Use <strong>Export</strong> at the top: <strong>Excel</strong> = one file per month with one tab per meeting (AMS template); <strong>PDF</strong> = one meeting, ready to share after the meeting.' },
+        { q: 'How do I use the Tracker?', a: 'Type the project, PIC, and due date in one row and click <strong>Add</strong> (more options are optional). Use the tabs <strong>Active · Waiting · Done · All</strong>. Click the pencil to update status or notes.' },
       ]
     },
     {
-      section: '💬 Work Talk (Chat)',
+      section: '📝 Notes & 💬 Work Talk',
       items: [
-        { q: 'What are channels in Work Talk?', a: 'There are 3 types of channels: <strong>General</strong> (everyone can read), <strong>Department</strong> (per division), and <strong>DM</strong> (direct message to one person).' },
-        { q: 'How do I send a message to someone?', a: 'Click the + icon in Work Talk, choose "DM", then pick your colleague\'s name. A chat will open just between the two of you.' },
-        { q: 'Can I edit or delete a message?', a: 'Yes. Hover/tap the message, then click the pencil icon to edit or the eye icon to hide the message from your view.' },
+        { q: 'What are Notes for?', a: 'Reference notes you want to keep (by category: Finance, Operations, HR, Strategy, General). Notes are private unless you set them to Public.' },
+        { q: 'How do I use Work Talk?', a: 'Open <strong>Work Talk</strong>, choose a conversation, and send messages. You can reply to a message, attach files, and send stickers. The red number shows unread messages.' },
       ]
     },
     {
-      section: '💼 Project / BOQ / Order Portfolio',
+      section: '📊 Report',
       items: [
-        { q: 'What should I record in Portfolio?', a: 'Use Portfolio for every Project, BOQ, or Order that enters AMS. Record the entry date, customer/requester, order source, source detail, partner/vendor, decision, current stage, notes, and any supporting file.' },
-        { q: 'What is the difference between Decision and Current Stage?', a: '<strong>Decision</strong> answers whether AMS will continue, hold, review, or not proceed. <strong>Current Stage</strong> shows where the opportunity is now, such as BOQ Review, Quotation, Negotiation, PO Received, Execution, or Completed.' },
-        { q: 'Can Portfolio entries be private?', a: 'Yes. Team / Company is the default. Use Private only when the entry should be visible only to the user who created it.' },
+        { q: 'What does Report show?', a: 'Three tabs: <strong>Overview</strong> (planned vs completed work, waiting items, per day/week/month and per employee), <strong>Projects</strong> (portfolio table and project status), and <strong>Attendance</strong> (monthly recap, chart, per-employee table, Excel export).' },
+        { q: 'Who can open Report?', a: 'Owner and Management. Private notes and passwords are never included.' },
       ]
     },
     {
-      section: '📊 Result (Reports)',
+      section: '🔐 Owner Only',
       items: [
-        { q: 'What does Report show?', a: 'A management-first Daily, Weekly, or Monthly view of planned activities, completed Logbook results, unplanned work, waiting/carry-forward status, attendance, and active project or opportunity status. Monthly analytics remain available in the expandable section below.' },
-        { q: 'What do the Sick/Leave/Time Off numbers in Result mean?', a: 'Those numbers are <strong>total days</strong> (not number of people). For example, "Sick: 3" means there were 3 total sick days that month across all employees.' },
-        { q: 'How do I export a report?', a: 'Click the <strong>Export</strong> button in the top-right corner. Excel, PDF, PNG Screenshot, or JSON Backup formats are available.' },
+        { q: 'Resources and Password Manager', a: '<strong>Resources</strong> holds important links and the encrypted <strong>Password Manager</strong>. Only the Owner sees them. The vault opens with the master password; it can be exported from the top Export menu.' },
+        { q: 'Owner Controls', a: 'Manage users: activate new accounts, change roles, or remove people who have left.' },
       ]
     },
     {
-      section: '🔗 Quick Links',
+      section: '📱 Phone',
       items: [
-        { q: 'What is Quick Links?', a: 'A panel for saving and accessing all of the company\'s important links in one place. Examples: SiAkun, company website, cloud documents, etc.' },
-        { q: 'How do I add a new link?', a: 'Open the <strong>All Links</strong> panel, click <strong>+ Add Link</strong>, fill in the name, URL, category, and emoji, then save.' },
-        { q: 'How do I import company websites from CSV?', a: 'Open <strong>All Links</strong>, click <strong>Import CSV</strong>, and choose a CSV containing the columns Company and URL. Existing links are skipped automatically.' },
-      ]
-    },
-    {
-      section: '📱 App & PWA',
-      items: [
-        { q: 'How do I install WorkBoard on my phone?', a: 'Open WorkBoard in Chrome (Android) or Safari (iPhone). Tap the "Add to Home Screen" icon that appears in the browser. WorkBoard will install like a regular app.' },
-        { q: 'How do I sign in?', a: 'Use your verified email and password, or choose <strong>Continue with Google</strong>. New users can self-register as Staff or Management; Owner is reserved for Ratu.' },
-        { q: 'Why does the phone view look different from desktop?', a: 'On phones, the sidebar is replaced by a compact bottom navigation. Use <strong>Today</strong>, <strong>Daily</strong>, <strong>Projects</strong>, and <strong>More</strong>; <strong>Report</strong> appears only for roles that can access Management Report. Open <strong>More</strong> for Personal, Work, Help, and role-based controls.' },
-        { q: 'Can it be used offline?', a: 'The interface can appear offline (PWA cache), but data requires an internet connection since it\'s stored in Supabase cloud.' },
+        { q: 'How do I install WorkBoard on my phone?', a: 'Open WorkBoard in Chrome (Android) or Safari (iPhone) and choose <strong>Add to Home Screen</strong>. It opens like a normal app.' },
+        { q: 'Where are the menus on the phone?', a: 'Use the bottom bar: <strong>Daily</strong> (Schedule, To Do), <strong>Workspace</strong> (Portfolio, MoM, Tracker), <strong>Report</strong>, and <strong>More</strong> (Notes, Work Talk, Attendance, and others).' },
+        { q: 'Can it work offline?', a: 'The screen can open, but data needs internet because it is stored online.' },
       ]
     },
   ];
 
+  const guide = [
+    { icon: 'ti-login', title: 'Start of day', text: 'Attendance → <strong>Clock In</strong>.' },
+    { icon: 'ti-calendar-event', title: 'Plan', text: 'Schedule → type next to the hour, press Enter.' },
+    { icon: 'ti-checkbox', title: 'Check tasks', text: 'To Do → see your card, tick when done.' },
+    { icon: 'ti-briefcase', title: 'Update projects', text: 'Portfolio / Tracker → update status.' },
+    { icon: 'ti-logout', title: 'End of day', text: 'Attendance → <strong>Clock Out</strong>.' },
+  ];
+
   const isAdmin = isOwner();
 
-  el.innerHTML = faqs.map(section => `
+  el.innerHTML = `<div class="faq-guide">
+      <div class="faq-guide-title">Daily guide</div>
+      <div class="faq-guide-steps">${guide.map((g, i) => `<div class="faq-step"><span class="faq-step-num">${i + 1}</span><i class="ti ${g.icon}"></i><div><b>${g.title}</b><div>${g.text}</div></div></div>`).join('')}</div>
+    </div>` + faqs.map(section => `
     <div style="margin-bottom:20px">
-      <div style="font-size:13px;font-weight:700;color:var(--text1);padding:8px 0;border-bottom:2px solid var(--accent);margin-bottom:10px">${section.section}</div>
+      <div class="faq-sec-title">${section.section}</div>
       ${section.items.map((item, i) => `
         <div class="faq-item" id="faq-${section.section}-${i}" style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;overflow:hidden">
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text1);gap:8px"
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;cursor:pointer;background:var(--surface);font-size:14.5px;font-weight:600;color:var(--text1);gap:8px"
             onclick="toggleFaq('faq-body-${section.section}-${i}',this)">
-            <span>❓ ${item.q}</span>
+            <span>${item.q}</span>
             <i class="ti ti-chevron-down" style="flex-shrink:0;font-size:14px;transition:transform .2s;color:var(--text3)"></i>
           </div>
-          <div id="faq-body-${section.section}-${i}" style="display:none;padding:10px 14px;font-size:12px;color:var(--text2);background:var(--bg2);border-top:1px solid var(--border);line-height:1.6">
+          <div id="faq-body-${section.section}-${i}" style="display:none;padding:13px 16px;font-size:14px;color:var(--text2);background:var(--bg2);border-top:1px solid var(--border);line-height:1.65">
             ${item.a}
           </div>
         </div>
@@ -18657,7 +18683,7 @@ function renderFaq() {
   `).join('') + `
     <div style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe);border:1px solid #bae6fd;border-radius:var(--radius-lg);padding:14px 16px;margin-top:8px;font-size:12px;color:#0c4a6e">
       <div style="font-weight:700;margin-bottom:4px">💡 Need more help?</div>
-      Contact the WorkBoard Owner or check the <strong>Work Talk</strong> panel to coordinate with the team.
+      Ask Ratu (Owner) or message the team in <strong>Work Talk</strong>.
     </div>
   `;
 }
