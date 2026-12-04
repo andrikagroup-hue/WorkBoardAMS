@@ -6185,7 +6185,7 @@ ALTER TABLE logbook_entries
             <label>Minutes by<input id="mom-minutes-by" placeholder="e.g. Ratu" /></label>
             <label class="mom-span-2">Observers<input id="mom-observers" /></label>
           </div>
-          <div class="mom-agenda-head"><span>Agenda topics</span><button type="button" class="btn-sm" onclick="momAddTopic()"><i class="ti ti-plus"></i> Add topic</button></div>
+          <div class="mom-agenda-head"><span>Action Items</span><button type="button" class="btn-sm" onclick="momAddTopic()"><i class="ti ti-plus"></i> Add group</button></div>
           <div id="mom-topics"></div>
           <div class="form-actions">
             <button class="btn-sm" type="button" onclick="closeMomForm()">Cancel</button>
@@ -20065,7 +20065,7 @@ function momSheetXml(m){
   const hd=row(25.95,n=>cellStr('A'+n,42,'ACTION ITEMS')+`<c r="B${n}" s="43"/><c r="C${n}" s="43"/><c r="D${n}" s="43"/>`+cellStr('E'+n,48,'PERSON\nRESPONSIBLE')+cellStr('F'+n,48,'DATELINE')); merges.push(`A${hd}:D${hd}`);
   blank(7.05);
   (Array.isArray(m.topics)?m.topics:[]).forEach(t=>{
-    const tr=row(16.2,n=>cellStr('A'+n,40,t.topic||'')+`<c r="B${n}" s="41"/><c r="C${n}" s="41"/><c r="D${n}" s="41"/><c r="E${n}" s="7"/><c r="F${n}" s="7"/>`); merges.push(`A${tr}:D${tr}`);
+    if (String(t.topic||'').trim()) { const tr=row(16.2,n=>cellStr('A'+n,40,t.topic||'')+`<c r="B${n}" s="41"/><c r="C${n}" s="41"/><c r="D${n}" s="41"/><c r="E${n}" s="7"/><c r="F${n}" s="7"/>`); merges.push(`A${tr}:D${tr}`); }
     (Array.isArray(t.items)?t.items:[]).forEach(it=>{
       const txt=String(it.text||''); const lines=Math.max(1,...txt.split('\n').map(l=>Math.ceil((l.length||1)/80)));
       const ir=row(Math.max(16.2,lines*14.4),n=>cellStr('A'+n,102,'-')+cellStr('B'+n,119,txt)+`<c r="C${n}" s="120"/><c r="D${n}" s="121"/>`+cellStr('E'+n,110,it.pic||'')+cellNum('F'+n,122,momExcelSerial(it.due)));
@@ -20130,7 +20130,7 @@ async function renderMom(){
   if(!momCache.length){ list.innerHTML=`<div class="mom-empty"><i class="ti ti-notes" style="font-size:22px;display:block;margin-bottom:6px"></i>No meetings recorded for ${momEsc(new Date(start+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}))} yet.</div>`; return; }
   const today=todayStr(); const canManage=hasManagementAccess();
   list.innerHTML=momCache.map((m,i)=>{
-    const rows=(m.topics||[]).map(t=>`<tr class="mom-topic-tr"><td colspan="3">${momEsc(t.topic||'')}</td></tr>`+(t.items||[]).map(it=>`<tr><td>– ${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
+    const rows=(m.topics||[]).map(t=>(String(t.topic||'').trim()?`<tr class="mom-topic-tr"><td colspan="3">${momEsc(t.topic)}</td></tr>`:'')+(t.items||[]).map(it=>`<tr><td>– ${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
     return `<div class="mom-card"><div class="mom-card-head"><div><span class="mom-week">Week ${i+1}</span><div class="mom-card-title">${momEsc(m.title||'Untitled meeting')}</div>
       <div class="mom-card-meta"><i class="ti ti-calendar"></i> ${momEsc(momFmtDate(m.meeting_date))} · ${momEsc((m.meeting_type||'').replace(/\s+/g,' ').toLowerCase())} · Leader: ${momEsc(m.leader||'-')} · Attendees: ${momEsc(m.attendees||'-')}${m.minutes_by?` · Minutes by: ${momEsc(m.minutes_by)}`:''}</div></div>
       ${canManage?`<div class="mom-card-actions"><button class="btn-sm" type="button" onclick="openMomForm('${m.id}')" title="Edit"><i class="ti ti-pencil"></i></button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')" title="Delete"><i class="ti ti-trash"></i></button></div>`:''}</div>
@@ -20141,7 +20141,7 @@ async function renderMom(){
 function momRenderTopics(){
   const box=document.getElementById('mom-topics'); if(!box) return;
   box.innerHTML=momDraftTopics.map((t,ti)=>`<div class="mom-topic">
-    <div class="mom-topic-row"><input value="${momEsc(t.topic)}" placeholder="Agenda topic (e.g. Project Watermist Batam)" oninput="momDraftTopics[${ti}].topic=this.value" /><button type="button" class="mom-icon-btn" title="Remove topic" onclick="momRemoveTopic(${ti})"><i class="ti ti-x"></i></button></div>
+    <div class="mom-topic-row"><input value="${momEsc(t.topic)}" placeholder="Group title in bold, e.g. APAR (optional)" oninput="momDraftTopics[${ti}].topic=this.value" /><button type="button" class="mom-icon-btn" title="Remove group" onclick="momRemoveTopic(${ti})"><i class="ti ti-x"></i></button></div>
     ${(t.items||[]).map((it,ii)=>`<div class="mom-item">
       <label>Point<textarea rows="1" placeholder="e.g. Explore Bisnis APAR" oninput="momDraftTopics[${ti}].items[${ii}].text=this.value">${momEsc(it.text)}</textarea></label>
       <label>Person responsible<input value="${momEsc(it.pic)}" placeholder="e.g. Ratu" oninput="momDraftTopics[${ti}].items[${ii}].pic=this.value" /></label>
@@ -20149,7 +20149,7 @@ function momRenderTopics(){
       <button type="button" class="mom-icon-btn" title="Remove item" onclick="momRemoveItem(${ti},${ii})"><i class="ti ti-trash"></i></button>
     </div>`).join('')}
     <button type="button" class="btn-sm mom-add-item" onclick="momAddItem(${ti})"><i class="ti ti-plus"></i> Add point</button>
-  </div>`).join('') || '<div class="mom-empty" style="padding:14px">No topics yet. Click <strong>Add topic</strong>.</div>';
+  </div>`).join('') || '<div class="mom-empty" style="padding:14px">No points yet. Click <strong>Add group</strong>.</div>';
 }
 function momAddTopic(){ momDraftTopics.push({topic:'',items:[{text:'',pic:'',due:''}]}); momRenderTopics(); }
 function momRemoveTopic(i){ momDraftTopics.splice(i,1); momRenderTopics(); }
