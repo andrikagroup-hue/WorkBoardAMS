@@ -3950,7 +3950,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .absen-big-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .absen-big { background:var(--bg2,#F6F4EF); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
 .absen-big span { font-size:12px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.04em; }
-.absen-big b { font-size:34px; line-height:1.1; font-weight:800; color:var(--text3); font-variant-numeric:tabular-nums; }
+.absen-big b { font-size:clamp(22px,3.2vw,34px); line-height:1.15; font-weight:800; color:var(--text3); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .absen-big.set b { color:#1F4443; }
 .absen-extras { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; }
 .absen-tag { font-size:11.5px; padding:3px 9px; border-radius:999px; background:var(--bg2,#F6F4EF); color:var(--text2); }
@@ -3979,7 +3979,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .leave-status-select.st-rejected, .leave-status-pill.st-rejected { background:#FDECEC; color:#B42318; }
 .leave-status-pill { font-size:11.5px; padding:3px 9px; border-radius:999px; font-weight:600; white-space:nowrap; }
 .leave-del { cursor:pointer; color:var(--text3); }
-@media (max-width:560px){ .absen-big b { font-size:28px; } }
+@media (max-width:560px){ .absen-big b { font-size:24px; } }
 
 /* ---------- Management Report ---------- */
 #panel-result .management-report-hero {
@@ -7702,9 +7702,9 @@ async function switchPanel(id, el) {
     notepad: 'Notepad',
     chat: 'Work Talk',
     mom: 'Minutes of Meeting',
-    absen: 'HR — Attendance',
+    absen: 'Attendance',
     adminusers: 'Users & Access',
-    adminleave: 'HR — Leave Management',
+    adminleave: 'Attendance',
     links: 'Resources',
     passvault: 'Password Manager',
     faq: 'Guide & FAQ'
@@ -18498,11 +18498,11 @@ function renderFaq() {
       ]
     },
     {
-      section: '👥 HR — Attendance & Leave',
+      section: '👥 Attendance & Leave',
       items: [
         { q: 'How do I Clock In/Out?', a: 'Open the <strong>Attendance</strong> panel, click the <strong>Clock In</strong> button. The system will ask for a photo and GPS location. Click <strong>Clock Out</strong> when you\'re done working.' },
-        { q: 'How do I request leave/sick leave/time off?', a: 'In the Attendance panel, scroll down to the "Request Leave/Sick/Time Off" section, choose the type, fill in the date and reason, then click Submit. The initial status is <strong>Pending</strong> until reviewed by Management or Owner.' },
-        { q: 'How are leave requests managed?', a: '<strong>Management or Owner</strong> opens <strong>HR → Leave Management</strong> and can Approve, Reject, or Reset a request. Only Owner can delete a request.' },
+        { q: 'How do I request leave/sick leave/time off?', a: 'In Attendance, click <strong>+ Request</strong>, pick Leave / Sick / Time Off, choose the date (To is optional for one day), then click Send. The initial status is <strong>Pending</strong> until reviewed by Management or Owner.' },
+        { q: 'How are leave requests managed?', a: '<strong>Management or Owner</strong> open <strong>Attendance</strong> and change the dropdown on each request to Approve or Reject. Only Owner can delete a request.' },
         { q: 'What do the leave statuses mean?', a: '⏳ Pending = waiting for Management/Owner review · ✅ Approved = approved · ❌ Rejected = rejected (a reviewer note may be included).' },
       ]
     },
