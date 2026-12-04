@@ -3944,6 +3944,43 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-chat .chat-compose textarea { background:#fff; border-radius:15px; }
 #panel-chat .chat-bubble { border-radius:16px; box-shadow:0 5px 12px rgba(45,58,54,.045); }
 
+/* ---------- Attendance (simplified) ---------- */
+.absen-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg,14px); padding:14px 16px; margin-bottom:14px; }
+.absen-card-head { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--text1,var(--text)); margin-bottom:12px; }
+.absen-big-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.absen-big { background:var(--bg2,#F6F4EF); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+.absen-big span { font-size:12px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.04em; }
+.absen-big b { font-size:34px; line-height:1.1; font-weight:800; color:var(--text3); font-variant-numeric:tabular-nums; }
+.absen-big.set b { color:#1F4443; }
+.absen-extras { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; }
+.absen-tag { font-size:11.5px; padding:3px 9px; border-radius:999px; background:var(--bg2,#F6F4EF); color:var(--text2); }
+.absen-tag.late { background:#FEF3C7; color:#92400E; font-weight:600; }
+.absen-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; }
+.absen-actions { margin-top:12px; }
+.absen-big-btn { width:100%; padding:14px; border:none; border-radius:12px; font-size:18px; font-weight:800; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+.absen-big-btn.in { background:#1F7A4D; } .absen-big-btn.out { background:#C2410C; }
+.absen-done-msg { font-size:14px; font-weight:700; color:var(--success,#1F7A4D); }
+.absen-leave-today { font-size:26px; font-weight:800; }
+.absen-sub { font-size:11.5px; color:var(--text3); margin-top:2px; }
+.absen-leave-form { background:var(--bg2,#F6F4EF); border-radius:12px; padding:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px; }
+.leave-type-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.leave-chip { border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; }
+.leave-chip.active { background:#1F4443; color:#fff; border-color:#1F4443; }
+.leave-dates { display:flex; gap:10px; flex-wrap:wrap; }
+.leave-dates label { display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:600; color:var(--text2); flex:1; min-width:140px; }
+.leave-dates small { font-weight:400; color:var(--text3); }
+.absen-leave-form .form-actions { margin:0; }
+.leave-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); font-size:12.5px; }
+.leave-row:last-child { border-bottom:none; }
+.leave-row-main { flex:1; min-width:0; }
+.leave-status-select { font-size:12px; border-radius:8px; padding:5px 6px; }
+.leave-status-select.st-pending, .leave-status-pill.st-pending { background:#FEF3C7; color:#92400E; }
+.leave-status-select.st-approved, .leave-status-pill.st-approved { background:#E6F4EA; color:#1E7A3A; }
+.leave-status-select.st-rejected, .leave-status-pill.st-rejected { background:#FDECEC; color:#B42318; }
+.leave-status-pill { font-size:11.5px; padding:3px 9px; border-radius:999px; font-weight:600; white-space:nowrap; }
+.leave-del { cursor:pointer; color:var(--text3); }
+@media (max-width:560px){ .absen-big b { font-size:28px; } }
+
 /* ---------- Management Report ---------- */
 #panel-result .management-report-hero {
   border-radius:22px; padding:19px; background:linear-gradient(125deg,#EAF4F0,#F8F2E8); box-shadow:0 14px 34px rgba(45,58,54,.08);
@@ -4826,22 +4863,13 @@ document.addEventListener('click', function (e) {
         </button>
       </div>
 
-      <!-- HR -->
-      <div class="nav-group" id="ng-hr">
-        <button class="nav-item" onclick="toggleNavGroup('ng-hr')" title="HR">
-          <i class="ti ti-users nav-icon"></i>
-          <span class="nav-label-text">HR</span>
-          <i class="ti ti-chevron-right nav-arrow"></i>
+      <!-- ATTENDANCE (single item) -->
+      <div class="nav-home" id="ng-hr">
+        <button class="nav-item" id="nsub-absen" onclick="switchPanel('absen',this)" title="Attendance">
+          <i class="ti ti-fingerprint nav-icon"></i>
+          <span class="nav-label-text">Attendance</span>
+          <span class="nav-badge badge-red" id="badge-absen"></span>
         </button>
-        <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-absen" onclick="switchPanel('absen',this)">
-            <i class="ti ti-fingerprint"></i> Attendance
-            <span class="nav-badge badge-blue" id="badge-absen"></span>
-          </button>
-          <button class="nav-sub-item" id="nav-admin-leave" style="display:none" onclick="switchPanel('adminleave',this)">
-            <i class="ti ti-calendar-off"></i> Leave Management
-          </button>
-        </div>
       </div>
 
       <!-- MANAGEMENT REPORT — first-class destination for management -->
@@ -6554,7 +6582,7 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
           <div class="module-premium-copy">
             <div class="module-premium-eyebrow">People & attendance</div>
             <div class="module-premium-title">Attendance</div>
-            <div class="module-premium-sub">Clock in and out, review attendance, and manage leave requests with clear status.</div>
+            <div class="module-premium-sub">Clock in, clock out, and request time off.</div>
           </div>
         </div>
         <div id="absen-setup-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#92400e">
@@ -6573,52 +6601,61 @@ ALTER TABLE leave_requests ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending
           <code style="display:block;background:#fffbeb;border:1px solid #fcd34d;border-radius:4px;padding:6px 8px;margin-top:6px;font-size:11px;user-select:all;white-space:pre-wrap">ALTER TABLE attendance ADD COLUMN IF NOT EXISTS keterangan TEXT;</code>
           <button onclick="document.getElementById('attend-keterangan-banner').style.display='none'" style="margin-top:6px;padding:2px 10px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:transparent;cursor:pointer;color:#92400e">Close</button>
         </div>
-        <div id="absen-today-card" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px">
-          <div class="premium-section-heading" style="margin-bottom:10px"><span class="premium-section-icon"><i class="ti ti-fingerprint"></i></span><span>Today's Attendance Status — <span id="absen-today-date"></span></span></div>
-          <div id="absen-today-info" style="font-size:12px;color:var(--text2)"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading...</div>
-          <div id="absen-action-btns" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"></div>
+        <div id="absen-today-card" class="absen-card">
+          <div class="absen-card-head"><i class="ti ti-fingerprint"></i> Today · <span id="absen-today-date"></span></div>
+          <div id="absen-today-info"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading...</div>
+          <div id="absen-action-btns" class="absen-actions"></div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-          <input type="date" id="absen-filter-date" style="font-size:12px" onchange="renderAbsenRekap()" />
-          <select id="absen-filter-status" class="global-filter" onchange="renderAbsenRekap()" style="font-size:12px">
-            <option value="">All Statuses</option>
-            <option value="hadir">✅ Present</option>
-            <option value="terlambat">⚠️ Late</option>
-            <option value="izin">📝 Leave</option>
-            <option value="sakit">🤒 Sick</option>
-            <option value="cuti">🏖️ Time Off</option>
-          </select>
-          <button class="btn-sm" onclick="document.getElementById('absen-leave-form').style.display='block'"><i class="ti ti-file-plus"></i> Request Leave / Sick / Time Off</button>
-        </div>
-        <div id="absen-monthly-tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px;margin:0 0 12px">
-          <strong style="font-size:12px">Monthly Attendance View</strong>
-          <input type="month" id="absen-archive-month" style="font-size:12px" title="Pick a month to show all attendance for that month" />
-          <button id="absen-archive-export-btn" class="btn-sm btn-primary" onclick="exportAbsenMonthlyExcel()"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
-          <button id="absen-archive-delete-btn" class="btn-sm" style="display:inline-flex;background:#FEE2E2;border-color:#E8B4B4;color:#991B1B" onclick="deleteArchivedAttendanceMonth()"><i class="ti ti-trash"></i> Delete All Attendance</button>
-          <span id="absen-archive-status" style="font-size:11px;color:var(--text3)">Export the selected month first. After the file is downloaded, the Delete All button becomes available to remove that month's attendance from Supabase.</span>
-        </div>
-        <div class="form-box" id="absen-leave-form" style="display:none;margin-bottom:12px">
-          <div style="font-size:13px;font-weight:600;margin-bottom:10px">📝 Request Leave / Sick / Time Off</div>
-          <div class="form-row">
-            <select id="leave-type" style="max-width:140px">
-              <option value="izin">📝 Leave</option>
-              <option value="sakit">🤒 Sick</option>
-              <option value="cuti">🏖️ Time Off</option>
-            </select>
-            <input type="date" id="leave-date-from" />
-            <input type="date" id="leave-date-to" />
+
+        <div class="absen-card">
+          <div class="absen-card-head" style="justify-content:space-between">
+            <span><i class="ti ti-calendar-off"></i> Leave · Sick · Time Off</span>
+            <button class="btn-sm btn-primary" onclick="openLeaveForm()"><i class="ti ti-plus"></i> Request</button>
           </div>
-          <div class="form-row">
-            <input id="leave-reason" placeholder="Reason / notes..." style="flex:1" />
+          <div id="absen-leave-form" class="absen-leave-form" style="display:none">
+            <div class="leave-type-chips" id="leave-type-chips">
+              <button type="button" class="leave-chip active" data-type="izin" onclick="pickLeaveType(this)">📝 Leave</button>
+              <button type="button" class="leave-chip" data-type="sakit" onclick="pickLeaveType(this)">🤒 Sick</button>
+              <button type="button" class="leave-chip" data-type="cuti" onclick="pickLeaveType(this)">🏖️ Time Off</button>
+            </div>
+            <input type="hidden" id="leave-type" value="izin" />
+            <div class="leave-dates">
+              <label>From<input type="date" id="leave-date-from" /></label>
+              <label>To <small>(optional)</small><input type="date" id="leave-date-to" /></label>
+            </div>
+            <input id="leave-reason" placeholder="Reason (optional)" />
+            <div class="form-actions">
+              <button class="btn-sm" onclick="document.getElementById('absen-leave-form').style.display='none'">Cancel</button>
+              <button class="btn-sm btn-primary" onclick="submitLeave()">Send</button>
+            </div>
           </div>
-          <div class="form-actions">
-            <button class="btn-sm" onclick="document.getElementById('absen-leave-form').style.display='none'">Cancel</button>
-            <button class="btn-sm btn-primary" onclick="submitLeave()">Submit</button>
-          </div>
+          <div id="absen-leave-list"><div class="loading-msg">Loading...</div></div>
         </div>
-        <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:8px">📊 Attendance Summary</div>
-        <div id="absen-rekap-table" style="overflow-x:auto">
-          <div class="loading-msg"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading summary...</div>
+
+        <div class="absen-card">
+          <div class="absen-card-head" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span><i class="ti ti-table"></i> Attendance</span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <input type="month" id="absen-archive-month" style="font-size:12px" />
+              <select id="absen-filter-status" class="global-filter" onchange="renderAbsenRekap()" style="font-size:12px">
+                <option value="">All</option>
+                <option value="hadir">✅ Present</option>
+                <option value="terlambat">⚠️ Late</option>
+                <option value="izin">📝 Leave</option>
+                <option value="sakit">🤒 Sick</option>
+                <option value="cuti">🏖️ Time Off</option>
+              </select>
+              <input type="hidden" id="absen-filter-date" />
+            </span>
+          </div>
+          <div id="absen-monthly-tools" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px">
+            <button id="absen-archive-export-btn" class="btn-sm" onclick="exportAbsenMonthlyExcel()"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
+            <button id="absen-archive-delete-btn" class="btn-sm" style="display:inline-flex;background:#FEE2E2;border-color:#E8B4B4;color:#991B1B" onclick="deleteArchivedAttendanceMonth()"><i class="ti ti-trash"></i> Delete Month</button>
+            <span id="absen-archive-status" style="font-size:11px;color:var(--text3)"></span>
+          </div>
+          <div id="absen-rekap-table" style="overflow-x:auto">
+            <div class="loading-msg"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Loading...</div>
+          </div>
         </div>
       </div>
 
@@ -7630,7 +7667,7 @@ async function switchPanel(id, el) {
   if (id === 'result' && !hasManagementAccess()) { alert('Management Report is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
   if ((id === 'links' || id === 'passvault') && !isOwner()) { id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'adminusers' && !isOwner()) { alert('Users & Access is available only to Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
-  if (id === 'adminleave' && !hasManagementAccess()) { alert('Leave Management is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
+  if (id === 'adminleave') { id='absen'; el=document.getElementById('nsub-absen'); }
   if (id === 'brain' || id === 'followup') {
     id = 'focus';
     el = document.getElementById('nsub-focus');
@@ -16602,7 +16639,6 @@ restoreTodoDraft();
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('chat')"><i class="ti ti-message-circle-2"></i><span>Work Talk<small>Team communication</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('absen')"><i class="ti ti-fingerprint"></i><span>Attendance<small>Attendance and leave</small></span></button>
-          <button class="mobile-hub-item" id="bn-admin-leave" style="display:none" onclick="mobileHubNavigate('adminleave')"><i class="ti ti-calendar-off"></i><span>Leave Management<small>Management / Owner approval</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('links')"><i class="ti ti-link"></i><span>Resources<small>Links and references</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('passvault')"><i class="ti ti-lock"></i><span>Password Manager<small>Encrypted private vault</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('faq')"><i class="ti ti-help-circle"></i><span>Help<small>Guide and FAQ</small></span></button>
@@ -17250,8 +17286,10 @@ async function renderAbsen() {
     attendKetBanner.style.display = (attendKetCheck && attendKetCheck.message?.includes('keterangan')) ? 'block' : 'none';
   }
 
+  const tools = document.getElementById('absen-monthly-tools');
+  if (tools) tools.style.display = isOwner() ? 'flex' : 'none';
   await renderAbsenToday();
-  await renderAbsenRekap();
+  await Promise.all([renderAbsenLeaveList(), renderAbsenRekap()]);
 }
 
 // Cek status absen hari ini untuk user yang sedang login
@@ -17289,56 +17327,42 @@ async function renderAbsenToday() {
     // Real Clock In/Out always wins if an approved leave overlaps the same date.
     const hasRealAttendance = !!data?.clock_in;
     if (!hasRealAttendance && leaveData) {
-      infoEl.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:4px">
-          <span style="font-size:16px;font-weight:700;color:${absenStatusColor(leaveData.tipe)}">${escHtml(absenStatusLabel(leaveData.tipe))}</span>
-          <span style="color:var(--text2)">Reason: ${focusEscape(leaveData.alasan || '—')}</span>
-          <span style="color:var(--text3);font-size:11px">Period: ${focusEscape(leaveData.dari_tanggal || '—')} to ${focusEscape(leaveData.sampai_tanggal || '—')}</span>
-        </div>`;
+      infoEl.innerHTML = `<div class="absen-leave-today" style="color:${absenStatusColor(leaveData.tipe)}">${escHtml(absenStatusLabel(leaveData.tipe))} today</div>
+        ${leaveData.alasan ? `<div class="absen-sub">${focusEscape(leaveData.alasan)}</div>` : ''}`;
       return;
     }
 
     if (!hasRealAttendance) {
       // Hasn't clocked in at all today
-      infoEl.innerHTML = `<span style="color:var(--text3)">Haven't clocked in today.</span>`;
-      btnEl.innerHTML = `
-        <button class="btn-sm btn-primary" onclick="doClockIn()"><i class="ti ti-login"></i> Clock In</button>
-        <button class="btn-sm" onclick="document.getElementById('absen-leave-form').style.display='block'"><i class="ti ti-file-plus"></i> Leave / Sick / Time Off</button>`;
+      infoEl.innerHTML = absenBigTimes(null, null);
+      btnEl.innerHTML = `<button class="absen-big-btn in" onclick="doClockIn()"><i class="ti ti-login"></i> Clock In</button>`;
     } else if (data.clock_in && !data.clock_out) {
-      // Clocked in, not yet clocked out
-      const late = data.terlambat_menit > 0 ? ` <span style="color:#F59E0B">(${data.terlambat_menit} min late)</span>` : '';
-      infoEl.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:4px">
-          <span style="font-size:16px;font-weight:700;color:${absenStatusColor(data.status)}">${escHtml(absenStatusLabel(data.status))}</span>
-          <span>🕐 Clock In: <strong>${absenTimeStr(data.clock_in)}</strong>${late}</span>
-          ${data.keterangan ? `<span style="font-size:11px;color:#92400E;background:#FEF3C7;border-radius:4px;padding:3px 8px">📝 Reason: ${escHtml(data.keterangan)}</span>` : ''}
-          ${data.lat_in ? `<span style="color:var(--text3);font-size:11px">📍 GPS: ${data.lat_in.toFixed(5)}, ${data.lng_in.toFixed(5)}</span>` : ''}
-          ${data.foto_in ? `<img src="${escAttr(data.foto_in)}" style="width:60px;height:60px;border-radius:8px;object-fit:cover;margin-top:4px" />` : ''}
-        </div>`;
-      btnEl.innerHTML = `<button class="btn-sm btn-primary" onclick="doClockOut('${data.id}')"><i class="ti ti-logout"></i> Clock Out</button>`;
+      infoEl.innerHTML = absenBigTimes(data.clock_in, null) + absenTodayExtras(data);
+      btnEl.innerHTML = `<button class="absen-big-btn out" onclick="doClockOut('${data.id}')"><i class="ti ti-logout"></i> Clock Out</button>`;
     } else if (data.clock_in && data.clock_out) {
-      // Clocked in & out
-      const late = data.terlambat_menit > 0 ? ` <span style="color:#F59E0B">(${data.terlambat_menit} min late)</span>` : '';
       const dur = Math.round((new Date(data.clock_out) - new Date(data.clock_in)) / 60000);
-      infoEl.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:4px">
-          <span style="font-size:16px;font-weight:700;color:${absenStatusColor(data.status)}">${escHtml(absenStatusLabel(data.status))}</span>
-          <span>🕐 Clock In: <strong>${absenTimeStr(data.clock_in)}</strong>${late}</span>
-          ${data.keterangan ? `<span style="font-size:11px;color:#92400E;background:#FEF3C7;border-radius:4px;padding:3px 8px">📝 Reason: ${escHtml(data.keterangan)}</span>` : ''}
-          <span>🕔 Clock Out: <strong>${absenTimeStr(data.clock_out)}</strong></span>
-          <span style="color:var(--text3);font-size:11px">⏱️ Total work: ${Math.floor(dur/60)}h ${dur%60}m</span>
-          ${data.lat_in ? `<span style="color:var(--text3);font-size:11px">📍 Clock In: <a href="https://maps.google.com/?q=${data.lat_in},${data.lng_in}" target="_blank" style="color:var(--accent)">${data.lat_in.toFixed(5)}, ${data.lng_in.toFixed(5)}</a></span>` : ''}
-          ${data.lat_out ? `<span style="color:var(--text3);font-size:11px">📍 Clock Out: <a href="https://maps.google.com/?q=${data.lat_out},${data.lng_out}" target="_blank" style="color:var(--accent)">${data.lat_out.toFixed(5)}, ${data.lng_out.toFixed(5)}</a></span>` : ''}
-          <div style="display:flex;gap:6px;margin-top:4px">
-            ${data.foto_in ? `<img src="${escAttr(data.foto_in)}" style="width:60px;height:60px;border-radius:8px;object-fit:cover" title="Clock-in photo" />` : ''}
-            ${data.foto_out ? `<img src="${escAttr(data.foto_out)}" style="width:60px;height:60px;border-radius:8px;object-fit:cover" title="Clock-out photo" />` : ''}
-          </div>
-        </div>`;
-      btnEl.innerHTML = `<span style="font-size:12px;color:var(--success)">✅ Today's attendance is complete</span>`;
+      infoEl.innerHTML = absenBigTimes(data.clock_in, data.clock_out) + absenTodayExtras(data, dur);
+      btnEl.innerHTML = `<span class="absen-done-msg">✅ Done for today</span>`;
     }
   } catch (e) {
     infoEl.innerHTML = `<span style="color:var(--danger)">Error: ${escHtml(e.message)}</span>`;
   }
+}
+
+function absenBigTimes(inTs, outTs) {
+  const t = v => v ? absenTimeStr(v) : '--:--';
+  return `<div class="absen-big-row">
+    <div class="absen-big${inTs ? ' set' : ''}"><span>Clock In</span><b>${t(inTs)}</b></div>
+    <div class="absen-big${outTs ? ' set' : ''}"><span>Clock Out</span><b>${t(outTs)}</b></div>
+  </div>`;
+}
+function absenTodayExtras(data, dur) {
+  const bits = [];
+  if (data.terlambat_menit > 0) bits.push(`<span class="absen-tag late">${data.terlambat_menit} min late</span>`);
+  if (dur) bits.push(`<span class="absen-tag">⏱ ${Math.floor(dur/60)}h ${dur%60}m</span>`);
+  if (data.keterangan) bits.push(`<span class="absen-tag">📝 ${escHtml(data.keterangan)}</span>`);
+  const photos = [data.foto_in, data.foto_out].filter(Boolean).map(f => `<img src="${escAttr(f)}" class="absen-thumb" />`).join('');
+  return (bits.length || photos) ? `<div class="absen-extras">${bits.join('')}${photos}</div>` : '';
 }
 
 // Clock In
@@ -17380,7 +17404,7 @@ async function doClockIn() {
 function cancelClockIn() {
   window._returnToTodayAfterAttendance = false;
   const btnEl = document.getElementById('absen-action-btns');
-  btnEl.innerHTML = `<button class="btn-sm btn-primary" onclick="doClockIn()"><i class="ti ti-login"></i> Clock In</button>`;
+  btnEl.innerHTML = `<button class="absen-big-btn in" onclick="doClockIn()"><i class="ti ti-login"></i> Clock In</button>`;
 }
 
 async function proceedClockIn(terlambatMenit, status, today) {
@@ -17514,10 +17538,10 @@ async function submitLeave() {
   const user = getUser();
   const tipe = document.getElementById('leave-type').value;
   const dari = document.getElementById('leave-date-from').value;
-  const sampai = document.getElementById('leave-date-to').value;
+  const sampai = document.getElementById('leave-date-to').value || dari;
   const alasan = document.getElementById('leave-reason').value.trim();
 
-  if (!dari || !sampai) return alert('Date is required!');
+  if (!dari) return alert('Pick the date first.');
   if (dari > sampai) return alert('Start date must be before end date!');
 
   const { error } = await withTimeout(sb.from('leave_requests').insert({
@@ -17531,6 +17555,58 @@ async function submitLeave() {
     document.getElementById('leave-reason').value = '';
     await renderAbsen();
   }
+}
+
+function openLeaveForm() {
+  const f = document.getElementById('absen-leave-form');
+  f.style.display = 'block';
+  const from = document.getElementById('leave-date-from');
+  if (!from.value) from.value = absenDateStr();
+  document.getElementById('leave-date-to').value = '';
+}
+function pickLeaveType(btn) {
+  document.querySelectorAll('#leave-type-chips .leave-chip').forEach(b => b.classList.toggle('active', b === btn));
+  document.getElementById('leave-type').value = btn.dataset.type;
+}
+// Leave requests inside Attendance: everyone sees their own; Owner/Management see all and approve via dropdown.
+async function renderAbsenLeaveList() {
+  const el = document.getElementById('absen-leave-list');
+  if (!el) return;
+  const manager = hasManagementAccess();
+  let rows = [];
+  try {
+    let q = sb.from('leave_requests').select('*').order('created_at', { ascending: false }).limit(60);
+    if (!manager) q = q.eq('user_name', getUser());
+    const { data, error } = await withTimeout(q);
+    if (error) throw error;
+    rows = data || [];
+  } catch (e) { el.innerHTML = `<div class="absen-sub" style="color:var(--danger)">${escHtml(e.message || 'Could not load requests')}</div>`; return; }
+  const pending = rows.filter(r => (r.status || 'pending') === 'pending');
+  const badge = document.getElementById('badge-absen');
+  if (badge) badge.textContent = manager && pending.length ? pending.length : '';
+  const recent = [...pending, ...rows.filter(r => (r.status || 'pending') !== 'pending').slice(0, 8)];
+  if (!recent.length) { el.innerHTML = '<div class="absen-sub">No requests yet.</div>'; return; }
+  const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }) : '';
+  el.innerHTML = recent.map(r => {
+    const st = r.status || 'pending';
+    const range = r.dari_tanggal === r.sampai_tanggal || !r.sampai_tanggal ? fmt(r.dari_tanggal) : `${fmt(r.dari_tanggal)} – ${fmt(r.sampai_tanggal)}`;
+    const control = manager
+      ? `<select class="leave-status-select st-${st}" onchange="adminUpdateLeaveStatus('${r.id}', this.value)">
+          <option value="pending"${st==='pending'?' selected':''}>⏳ Pending</option>
+          <option value="approved"${st==='approved'?' selected':''}>✅ Approve</option>
+          <option value="rejected"${st==='rejected'?' selected':''}>❌ Reject</option>
+        </select>`
+      : `<span class="leave-status-pill st-${st}">${st==='approved'?'✅ Approved':st==='rejected'?'❌ Rejected':'⏳ Waiting'}</span>`;
+    return `<div class="leave-row">
+      <div class="leave-row-main">
+        <div><b>${escHtml(r.user_name || '')}</b> · <span style="color:${absenStatusColor(r.tipe)};font-weight:600">${escHtml(absenStatusLabel(r.tipe))}</span> · ${escHtml(range)}</div>
+        ${r.alasan ? `<div class="absen-sub">${escHtml(r.alasan)}</div>` : ''}
+        ${r.catatan_admin ? `<div class="absen-sub">Note: ${escHtml(r.catatan_admin)}</div>` : ''}
+      </div>
+      ${control}
+      ${isOwner() ? `<i class="ti ti-x leave-del" title="Delete" onclick="adminDeleteLeave('${r.id}')"></i>` : ''}
+    </div>`;
+  }).join('');
 }
 
 // ── Attendance summary for all employees ───────────────────────────
@@ -17947,7 +18023,7 @@ async function adminUpdateLeaveStatus(id, newStatus) {
 
   await renderAdminLeave();
   await renderAdminLeaveStandalone();
-  if (currentPanel === 'absen') await renderAbsenRekap();
+  if (currentPanel === 'absen') { await renderAbsenLeaveList(); await renderAbsenRekap(); renderAbsenToday(); }
   if (currentPanel === 'result') await renderManagementReport();
 }
 
@@ -17960,6 +18036,7 @@ async function adminDeleteLeave(id) {
   if (error) return alert('Failed to delete: ' + error.message);
   await renderAdminLeave();
   await renderAdminLeaveStandalone();
+  if (currentPanel === 'absen') { await renderAbsenLeaveList(); await renderAbsenRekap(); }
 }
 
 // Delete all user data from every table
