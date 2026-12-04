@@ -4507,6 +4507,12 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<style id="preview-role-style">
+#preview-role-banner{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:9px 10px 9px 16px;background:#263B3B;color:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:12.5px;max-width:calc(100vw - 24px)}
+#preview-role-banner i{margin-right:4px}
+#preview-role-banner button{border:0;border-radius:999px;background:#F2C14E;color:#2A2622;font-weight:750;font-size:12px;padding:7px 12px;cursor:pointer;white-space:nowrap;font-family:inherit}
+@media (max-width:560px){#preview-role-banner{bottom:78px;font-size:11.5px;gap:8px}}
+</style>
 </head>
 <body class="auth-pending">
 
@@ -4755,6 +4761,12 @@ document.addEventListener('click', function (e) {
         <div class="nav-submenu">
           <button class="nav-sub-item" id="nav-admin-users" onclick="switchPanel('adminusers',this)">
             <i class="ti ti-users-group"></i> Users & Access
+          </button>
+          <button class="nav-sub-item" onclick="setPreviewRole('staff')">
+            <i class="ti ti-eye"></i> Preview as Staff
+          </button>
+          <button class="nav-sub-item" onclick="setPreviewRole('management')">
+            <i class="ti ti-eye"></i> Preview as Management
           </button>
         </div>
       </div>
@@ -6925,7 +6937,27 @@ let workboardRealtimeStarted = false;
 function getUser() {
   return currentProfile?.full_name || localStorage.getItem('wb_user') || 'User';
 }
-function getRole() { return String(currentProfile?.role || '').toLowerCase(); }
+function getRealRole() { return String(currentProfile?.role || '').toLowerCase(); }
+// Owner "Preview as" — only changes what the screen shows; database permissions stay Owner.
+function getPreviewRole() {
+  if (getRealRole() !== 'owner') return '';
+  try { const r = sessionStorage.getItem('wb_preview_role') || ''; return ['staff','management'].includes(r) ? r : ''; } catch (e) { return ''; }
+}
+function getRole() { return getPreviewRole() || getRealRole(); }
+async function setPreviewRole(role) {
+  if (getRealRole() !== 'owner') return;
+  try { role ? sessionStorage.setItem('wb_preview_role', role) : sessionStorage.removeItem('wb_preview_role'); } catch (e) {}
+  location.reload();
+}
+function renderPreviewBanner() {
+  let bar = document.getElementById('preview-role-banner');
+  const role = getPreviewRole();
+  if (!role) { if (bar) bar.remove(); document.body.classList.remove('previewing-role'); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'preview-role-banner'; document.body.appendChild(bar); }
+  document.body.classList.add('previewing-role');
+  bar.innerHTML = '<span><i class="ti ti-eye"></i> Previewing as <strong>' + (role === 'management' ? 'Management' : 'Staff') + '</strong> — this is what they see</span>' +
+    '<button type="button" onclick="setPreviewRole(\'\')"><i class="ti ti-arrow-back-up"></i> Back to Owner</button>';
+}
 function isOwner() { return getRole() === 'owner'; }
 function hasManagementAccess() { return ['owner','management'].includes(getRole()); }
 function isActiveWorkBoardUser() { return !!currentProfile?.is_active; }
@@ -16457,6 +16489,8 @@ restoreTodoDraft();
         <div class="mobile-hub-label">Owner Controls</div>
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" id="bn-admin-users" onclick="mobileHubNavigate('adminusers')"><i class="ti ti-users-group"></i><span>Users & Access<small>Owner only</small></span></button>
+          <button class="mobile-hub-item" onclick="setPreviewRole('staff')"><i class="ti ti-eye"></i><span>Preview as Staff<small>See their view</small></span></button>
+          <button class="mobile-hub-item" onclick="setPreviewRole('management')"><i class="ti ti-eye"></i><span>Preview as Management<small>See their view</small></span></button>
         </div>
       </div>
     </div>
@@ -17560,6 +17594,7 @@ async function adminDeleteAbsen(id, leaveId) {
 // ── ROLE-BASED VISIBILITY ───────────────────────────────────
 // Legacy function name kept so older callers continue to work.
 function applyAdminVisibility() {
+  renderPreviewBanner();
   const owner = isOwner();
   const canReport = hasManagementAccess();
   const ngSettings = document.getElementById('ng-settings');
