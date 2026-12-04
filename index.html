@@ -3975,7 +3975,12 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .leave-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--border); font-size:14px; }
 .leave-row:last-child { border-bottom:none; }
 .leave-row-main { flex:1; min-width:0; line-height:1.45; }
-.leave-row-main b { font-size:14.5px; }
+.leave-name { font-size:16px; font-weight:800; color:var(--text1,var(--text)); }
+.leave-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; }
+.leave-type-tag { font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px; }
+.leave-range { font-size:13.5px; color:var(--text2); }
+.sb-user-name { font-size:15px !important; font-weight:700 !important; }
+#absen-rekap-table td:nth-child(2) { font-size:14px; font-weight:700; }
 .leave-row .absen-sub { font-size:13px; }
 .leave-status-select { font-size:13.5px; font-weight:600; border-radius:10px; padding:8px 10px; border:1px solid var(--border); min-width:140px; }
 .leave-status-select.st-pending, .leave-status-pill.st-pending { background:#FEF3C7; color:#92400E; }
@@ -17583,7 +17588,7 @@ function pickLeaveType(btn) {
 async function renderAbsenLeaveList() {
   const el = document.getElementById('absen-leave-list');
   if (!el) return;
-  const manager = hasManagementAccess();
+  const manager = isOwner();
   let rows = [];
   try {
     let q = sb.from('leave_requests').select('*').order('created_at', { ascending: false }).limit(60);
@@ -17610,7 +17615,8 @@ async function renderAbsenLeaveList() {
       : `<span class="leave-status-pill st-${st}">${st==='approved'?'✅ Approved':st==='rejected'?'❌ Rejected':'⏳ Waiting'}</span>`;
     return `<div class="leave-row">
       <div class="leave-row-main">
-        <div><b>${escHtml(r.user_name || '')}</b> · <span style="color:${absenStatusColor(r.tipe)};font-weight:600">${escHtml(absenStatusLabel(r.tipe))}</span> · ${escHtml(range)}</div>
+        <div class="leave-name">${escHtml(r.user_name || '')}</div>
+        <div class="leave-meta"><span class="leave-type-tag" style="color:${absenStatusColor(r.tipe)};background:${absenStatusColor(r.tipe)}1A">${escHtml(absenStatusLabel(r.tipe))}</span><span class="leave-range"><i class="ti ti-calendar"></i> ${escHtml(range)}</span></div>
         ${r.alasan ? `<div class="absen-sub">${escHtml(r.alasan)}</div>` : ''}
         ${r.catatan_admin ? `<div class="absen-sub">Note: ${escHtml(r.catatan_admin)}</div>` : ''}
       </div>
@@ -17658,7 +17664,7 @@ async function renderAbsenRekap() {
       const { start, end } = absenMonthBounds(monthValue);
       [attData, leaveData] = await Promise.all([
         fetchAllAttendanceForMonth(start, end),
-        fetchAllLeaveForMonth(start, end)
+        fetchAllLeaveForMonth(start, end).then(r => (r || []).filter(l => l.status === 'approved'))
       ]);
       const [yy, mm] = monthValue.split('-').map(Number);
       displayPeriod = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
@@ -18008,7 +18014,7 @@ async function renderAdminLeave() {
 }
 
 async function adminUpdateLeaveStatus(id, newStatus) {
-  if (!hasManagementAccess()) return alert('Management or Owner access required.');
+  if (!isOwner()) return alert('Only the Owner can approve or reject leave.');
 
   let managementNote = null;
   if (newStatus === 'rejected') {
