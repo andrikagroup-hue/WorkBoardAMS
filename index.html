@@ -17593,8 +17593,8 @@ async function renderAbsenLeaveList() {
     const control = manager
       ? `<select class="leave-status-select st-${st}" onchange="adminUpdateLeaveStatus('${r.id}', this.value)">
           <option value="pending"${st==='pending'?' selected':''}>⏳ Pending</option>
-          <option value="approved"${st==='approved'?' selected':''}>✅ Approve</option>
-          <option value="rejected"${st==='rejected'?' selected':''}>❌ Reject</option>
+          <option value="approved"${st==='approved'?' selected':''}>✅ Approved</option>
+          <option value="rejected"${st==='rejected'?' selected':''}>❌ Rejected</option>
         </select>`
       : `<span class="leave-status-pill st-${st}">${st==='approved'?'✅ Approved':st==='rejected'?'❌ Rejected':'⏳ Waiting'}</span>`;
     return `<div class="leave-row">
