@@ -13700,6 +13700,7 @@ function getPanelExportMeta() {
 function exportCurrentToExcel() {
   closeExportMenu();
   if (currentPanel === 'mom') { exportMomMonth(); return; }
+  if (currentPanel === 'passvault') { exportVaultFile('xlsx'); return; }
   if (currentPanel === 'absen') { exportAbsenToExcel(); return; }
   const meta = getPanelExportMeta()[currentPanel];
   if (!meta || !meta.getRows) { alert('Excel export is not available for this panel yet. Use PDF Export or PNG Screenshot instead.'); return; }
@@ -13741,6 +13742,7 @@ async function exportCurrentToPNG() {
 async function exportCurrentToPDF() {
   closeExportMenu();
   if (currentPanel === 'mom') { openMomPdfPicker(); return; }
+  if (currentPanel === 'passvault') { exportVaultFile('pdf'); return; }
   if (currentPanel === 'absen') { exportAbsenToPDF(); return; }
   const canvas = await captureCurrentPanel();
   const { jsPDF } = window.jspdf;
@@ -20306,6 +20308,48 @@ function openMomPdfPicker(){
     <button type="button" class="mpp-cancel" onclick="document.getElementById('mom-pdf-picker').remove()">Cancel</button></div>`;
   ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
   document.body.appendChild(ov);
+}
+
+
+// ── Password Manager export (Excel / PDF) — only while the vault is unlocked ──
+function vaultExportRows(){
+  return (passVaultCache||[]).slice().sort((a,b)=>String(a.category||'Other').localeCompare(String(b.category||'Other'))||String(a.accountName||'').localeCompare(String(b.accountName||'')))
+    .map(p=>({ Category:p.category||'Other', Account:p.accountName||'', Company:p.company||'', Username:p.username||'', Email:p.email||'', Password:p.password||'', Website:p.link||'', Notes:p.notes||'' }));
+}
+async function exportVaultFile(kind){
+  if(!vaultDEK) return alert('Unlock the vault first, then export.');
+  const rows=vaultExportRows();
+  if(!rows.length) return alert('There are no credentials to export.');
+  if(!confirm(`This file will contain ${rows.length} passwords in readable form.\n\nKeep it somewhere safe and do not share it. Continue?`)) return;
+  const stamp=todayStr();
+  if(kind==='xlsx'){
+    if(!window.ExcelJS) return alert('The Excel library is not loaded yet. Reload WorkBoard and try again.');
+    const wb=new ExcelJS.Workbook(); wb.creator='WorkBoard AMS';
+    const ws=wb.addWorksheet('Password Vault',{views:[{state:'frozen',ySplit:1}]});
+    ws.columns=[{header:'Category',key:'Category',width:18},{header:'Account',key:'Account',width:28},{header:'Company',key:'Company',width:22},{header:'Username',key:'Username',width:26},{header:'Email',key:'Email',width:28},{header:'Password',key:'Password',width:24},{header:'Website',key:'Website',width:40},{header:'Notes',key:'Notes',width:40}];
+    ws.addRows(rows);
+    ws.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2F6364'}};c.alignment={vertical:'middle'};});
+    ws.eachRow((r,n)=>{ if(n>1){ r.alignment={vertical:'top',wrapText:true}; if(n%2===0) r.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F7F6'}};}); } });
+    ws.autoFilter={from:'A1',to:'H1'};
+    const buf=await wb.xlsx.writeBuffer();
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download=`Password_Vault_${stamp}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    return;
+  }
+  const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4',orientation:'landscape'});
+  const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight(), M=28;
+  const cols=[['Category',80],['Account',120],['Username / Email',150],['Password',110],['Website',170],['Notes',W-2*M-630]];
+  const head=()=>{ pdf.setFillColor(47,99,100); pdf.rect(M,y,W-2*M,20,'F'); pdf.setTextColor(255); pdf.setFont('helvetica','bold'); pdf.setFontSize(8.5); let x=M; cols.forEach(([t,w])=>{pdf.text(t,x+4,y+13); x+=w;}); y+=20; pdf.setTextColor(30); pdf.setFont('helvetica','normal'); };
+  let y=M; pdf.setFont('helvetica','bold'); pdf.setFontSize(14); pdf.text('Password Vault — PT Andrika Mitra Solusi',M,y+6); pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); pdf.setTextColor(120); pdf.text(`Exported ${new Date().toLocaleString('en-GB')} · ${rows.length} credentials · Confidential`,M,y+20); pdf.setTextColor(30); y+=32; head();
+  rows.forEach((r,i)=>{
+    const vals=[r.Category,r.Account+(r.Company?`\n${r.Company}`:''),[r.Username,r.Email].filter(Boolean).join('\n'),r.Password,r.Website,r.Notes];
+    const lines=vals.map((v,k)=>pdf.splitTextToSize(String(v||''),cols[k][1]-8));
+    const h=Math.max(...lines.map(l=>l.length))*10+8;
+    if(y+h>H-M){ pdf.addPage(); y=M; head(); }
+    if(i%2===0){ pdf.setFillColor(243,247,246); pdf.rect(M,y,W-2*M,h,'F'); }
+    let x=M; lines.forEach((l,k)=>{ pdf.text(l,x+4,y+11); x+=cols[k][1]; });
+    pdf.setDrawColor(225); pdf.line(M,y+h,W-M,y+h); y+=h;
+  });
+  pdf.save(`Password_Vault_${stamp}.pdf`);
 }
 
 let _momJsZipPromise=null;
