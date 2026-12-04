@@ -4458,6 +4458,29 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 </style>
 
 <style>/* Today dinonaktifkan */ #nsub-focus, #bn-core-capture { display:none !important; }</style>
+<style id="mobile-tidy">
+/* ── Tampilan HP lebih rapi (Des 2026) ── */
+@media (max-width:760px){
+  .module-premium-hero{display:none!important}
+  .top-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;padding-bottom:8px!important;height:auto!important}
+  .top-bar>.top-title{flex:1 1 0;order:0;min-width:0;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{display:contents!important}
+  .top-actions>div:first-child{order:1;margin:0!important}
+  #global-search-wrap{order:3;flex:1 1 calc(100% - 96px)!important;min-width:0!important;width:auto!important;margin:0!important}
+  #global-search-wrap input{min-width:0!important;width:100%!important;height:38px!important}
+  #export-dropdown{order:4;flex:0 0 auto}
+  #export-dropdown>.btn-sm{font-size:0!important;width:38px;height:38px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+  #export-dropdown>.btn-sm i{font-size:17px!important;margin:0!important}
+  #export-dropdown>.btn-sm i.ti-chevron-down{display:none!important}
+  #workBreakAlarm_btn{order:5;font-size:0!important;width:38px!important;height:38px!important;padding:0!important;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+  #workBreakAlarm_btn::before{content:'⏰';font-size:17px}
+  .logbook-action-toolbar{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+  .logbook-action-toolbar>.btn-sm{flex:1 1 30%!important;grid-column:auto!important;margin:0!important;width:auto!important;min-width:0;padding:7px 4px!important;font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
+  .logbook-action-toolbar>.btn-primary{flex-basis:100%!important;order:-1;font-size:13px!important;padding:10px!important}
+  .portfolio-archive-toolbar{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+  .portfolio-archive-toolbar>.btn-sm,.portfolio-archive-toolbar>button{flex:1 1 30%;min-width:0;padding:7px 4px!important;font-size:10.5px!important;white-space:nowrap;justify-content:center}
+}
+</style>
 </head>
 <body class="auth-pending">
 
