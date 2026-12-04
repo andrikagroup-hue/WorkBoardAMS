@@ -870,6 +870,7 @@ button.portfolio-attachment, button.chat-attach-chip, button.wb-secure-attachmen
 .nc-ops { background: #D8E8E6; color: #1F4443; }
 .nc-hr { background: #EDE9FE; color: #5B21B6; }
 .nc-strat { background: #DCFCE7; color: #166534; }
+.nc-general { background: #EEF2F7; color: #334155; }
 .note-body { font-size: 11px; color: var(--text2); line-height: 1.6; }
 .note-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 0.5px solid var(--border); }
 
@@ -4457,7 +4458,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 @media(max-width:480px){.kpi-daily-summary-grid{gap:7px}.kpi-daily-stat{padding:10px}.kpi-daily-stat strong{font-size:21px}.kpi-daily-form-grid{grid-template-columns:1fr}.kpi-daily-span-2{grid-column:auto}.kpi-daily-section-heading{flex-direction:column}}
 </style>
 
-<style>/* Today & Logbook dinonaktifkan */ #nsub-focus, #bn-core-capture, #nsub-logbook, .mobile-hub-item[onclick*="mobileHubNavigate('logbook')"] { display:none !important; }</style>
+<style>/* Today & Logbook dinonaktifkan */ #nsub-focus, #bn-core-capture, #nsub-logbook, .mobile-hub-item[onclick*="mobileHubNavigate('logbook')"], #nsub-notepad, .mobile-hub-item[onclick*="mobileHubNavigate('notepad')"] { display:none !important; }</style>
 <style id="mobile-tidy">
 /* ── Tampilan HP lebih rapi (Des 2026) ── */
 @media (max-width:560px){
@@ -6099,6 +6100,7 @@ ALTER TABLE logbook_entries
                 <option value="ops">Operations</option>
                 <option value="hr">HR</option>
                 <option value="strat">Strategy</option>
+                <option value="general">General</option>
               </select>
             </div>
             <select id="note-privacy" title="Who can view this data" style="display:none">
@@ -7628,6 +7630,7 @@ async function switchPanel(id, el) {
   }
   // Halaman Today sudah tidak dipakai (Des 2026) — semua arah ke Today dialihkan ke Daily Schedule
   if (id === 'focus' || id === 'logbook') { id = 'schedule'; el = document.getElementById('nsub-schedule'); }
+  if (id === 'notepad') { id = 'notes'; el = document.getElementById('nsub-notes'); }
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   // Remove active from both old nav-item and new nav-sub-item
   document.querySelectorAll('.nav-item, .nav-sub-item').forEach(n => n.classList.remove('active'));
@@ -7762,7 +7765,8 @@ const PANEL_FILTER_CONFIG = {
       { value: 'finance', label: 'Finance' },
       { value: 'ops', label: 'Operations' },
       { value: 'hr', label: 'HR' },
-      { value: 'strat', label: 'Strategy' }
+      { value: 'strat', label: 'Strategy' },
+      { value: 'general', label: 'General' }
     ],
     searchKeys: ['title', 'body'],
     searchText: n => [n, n.title, n.body, n.category, n.created_at, n.created_by, n.is_pinned ? 'pinned' : ''],
@@ -14422,7 +14426,7 @@ function selectLogItem(id) {
 let notesActiveId = null;
 function _renderNoteCards(data) {
   notesViewCache = Array.isArray(data) ? data : [];
-  const catLabel = {finance:'Finance',ops:'Operations',hr:'HR',strat:'Strategy'};
+  const catLabel = {finance:'Finance',ops:'Operations',hr:'HR',strat:'Strategy',general:'General'};
   const grid = document.getElementById('notes-grid');
   if (!data || !data.length) { grid.innerHTML = '<div class="empty-msg">No matching notes.</div>'; notesActiveId = null; return; }
   if (!notesActiveId || !data.some(n => n.id === notesActiveId)) notesActiveId = data[0].id;
@@ -14447,7 +14451,7 @@ function _renderNoteCards(data) {
       <div class="np-page-header">
         <div>
           <div class="np-page-title">${active.is_pinned?'📌 ':''}${escHtml(active.title)}</div>
-          <div class="np-page-date">${d} · <span class="note-cat nc-${['finance','ops','hr','strat'].includes(active.category) ? active.category : 'ops'}">${escHtml(catLabel[active.category] || active.category || 'Operations')}</span></div>
+          <div class="np-page-date">${d} · <span class="note-cat nc-${['finance','ops','hr','strat','general'].includes(active.category) ? active.category : 'ops'}">${escHtml(catLabel[active.category] || active.category || 'Operations')}</span></div>
         </div>
         <div class="np-page-actions">
           <button class="ev-del" onclick="openWritingAssistant('note','${active.id}')" title="Gemini Writing Assistant"><i class="ti ti-sparkles"></i></button>
