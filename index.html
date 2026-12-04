@@ -4984,18 +4984,12 @@ document.addEventListener('click', function (e) {
         </div>
       </div>
 
-      <!-- HELP -->
-      <div class="nav-group" id="ng-help">
-        <button class="nav-item" onclick="toggleNavGroup('ng-help')" title="Help">
-          <i class="ti ti-help-circle nav-icon"></i>
-          <span class="nav-label-text">Help</span>
-          <i class="ti ti-chevron-right nav-arrow"></i>
+      <!-- GUIDE & FAQ (single item) -->
+      <div class="nav-home" id="ng-help">
+        <button class="nav-item" id="nsub-faq" onclick="switchPanel('faq',this)" title="Guide & FAQ">
+          <i class="ti ti-book-2 nav-icon"></i>
+          <span class="nav-label-text">Guide & FAQ</span>
         </button>
-        <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-faq" onclick="switchPanel('faq',this)">
-            <i class="ti ti-book-2"></i> Guide & FAQ
-          </button>
-        </div>
       </div>
 
       <!-- SETTINGS (admin only) -->
@@ -18575,7 +18569,7 @@ function renderFaq() {
       items: [
         { q: 'What is WorkBoard?', a: 'WorkBoard is the PT AMS daily work app: attendance, schedule, team to-dos, meeting minutes, projects, notes, chat, and reports — all in one place.' },
         { q: 'How do I sign in?', a: 'Use your email and password, or <strong>Continue with Google</strong>. New users register first; the Owner then activates the account. If you cannot sign in, contact Ratu.' },
-        { q: 'What is on the left menu?', a: '<strong>Daily</strong> (Schedule, To Do) · <strong>Workspace</strong> (Project Portfolio, Minutes of Meeting, Tracker) · <strong>Notes</strong> · <strong>Work Talk</strong> · <strong>Attendance</strong> · <strong>Report</strong> · <strong>Resources</strong> · <strong>Help</strong> · <strong>Owner Controls</strong>. Some menus are only visible to the Owner or Management.' },
+        { q: 'What is on the left menu?', a: '<strong>Daily</strong> (Schedule, To Do) · <strong>Workspace</strong> (Project Portfolio, Minutes of Meeting, Tracker) · <strong>Notes</strong> · <strong>Work Talk</strong> · <strong>Attendance</strong> · <strong>Report</strong> · <strong>Resources</strong> · <strong>Guide & FAQ</strong> · <strong>Owner Controls</strong>. Some menus are only visible to the Owner or Management.' },
         { q: 'What do the roles mean?', a: '<strong>Owner</strong> (Ratu): full access, approves leave, manages users. <strong>Management</strong>: can see Report. <strong>Staff</strong>: daily work features.' },
         { q: 'What do the Export and Work Alarm buttons at the top do?', a: '<strong>Export</strong> downloads the page you are viewing as Excel or PDF (for Minutes of Meeting it downloads the MoM files). <strong>Work Alarm</strong> sets reminders for the work rhythm.' },
       ]
@@ -18623,7 +18617,7 @@ function renderFaq() {
     {
       section: '📝 Notes & 💬 Work Talk',
       items: [
-        { q: 'What are Notes for?', a: 'Reference notes you want to keep (by category: Finance, Operations, HR, Strategy, General). Notes are private unless you set them to Public.' },
+        { q: 'What are Notes for?', a: 'Reference notes you want to keep (by category: Finance, Operations, HR, Strategy, General). Notes are <strong>personal</strong>: each person only sees their own notes — not even the Owner can read someone else's.' },
         { q: 'How do I use Work Talk?', a: 'Open <strong>Work Talk</strong>, choose a conversation, and send messages. You can reply to a message, attach files, and send stickers. The red number shows unread messages.' },
       ]
     },
