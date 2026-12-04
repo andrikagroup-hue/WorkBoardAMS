@@ -4474,13 +4474,39 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
   #export-dropdown>.btn-sm i.ti-chevron-down{display:none!important}
   #workBreakAlarm_btn{order:5;font-size:0!important;width:38px!important;height:38px!important;padding:0!important;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
   #workBreakAlarm_btn::before{content:'⏰';font-size:17px}
-  .logbook-action-toolbar{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
-  .logbook-action-toolbar>.btn-sm{flex:1 1 30%!important;grid-column:auto!important;margin:0!important;width:auto!important;min-width:0;padding:7px 4px!important;font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
-  .logbook-action-toolbar>.btn-primary{flex-basis:100%!important;order:-1;font-size:13px!important;padding:10px!important}
-  .portfolio-archive-toolbar{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
-  .portfolio-archive-toolbar>.btn-sm,.portfolio-archive-toolbar>button{flex:1 1 30%;min-width:0;padding:7px 4px!important;font-size:10.5px!important;white-space:nowrap;justify-content:center}
 }
 </style>
+<style id="more-menu-style">
+/* ── Menu "Lainnya" untuk aksi download/pilih/hapus ── */
+.tidy-toolbar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex-wrap:nowrap!important;margin:10px 0 12px}
+.tidy-status{font-size:11px;color:var(--text3);margin-right:auto}
+.more-menu{position:relative;flex:0 0 auto}
+.more-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border:1px solid var(--border2,#dcd6cc);border-radius:10px;background:var(--surface,#fff);font-size:12px;font-weight:650;color:var(--text2,#5d625f);user-select:none;transition:background .15s,border-color .15s}
+.more-menu>summary::-webkit-details-marker{display:none}
+.more-menu>summary:hover,.more-menu[open]>summary{background:#EEF4F4;border-color:#9CC3C1;color:#28716E}
+.more-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:220px;background:#fff;border:1px solid #E4DED4;border-radius:14px;box-shadow:0 14px 34px rgba(30,45,45,.16);padding:6px;animation:mmIn .14s ease-out}
+@keyframes mmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.more-menu-list button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px;font-size:12.5px;color:var(--text1,#263238);cursor:pointer;font-family:inherit}
+.more-menu-list button i{font-size:16px;color:var(--text3,#8a8f8c)}
+.more-menu-list button:hover{background:#F2F6F5}
+.more-menu-list .mm-label{font-size:9.5px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#9a9f9c);padding:7px 10px 3px}
+.more-menu-list hr{border:0;border-top:1px solid #EEE9E1;margin:6px 4px}
+.more-menu-list .mm-danger,.more-menu-list .mm-danger i{color:#B42318}
+.more-menu-list .mm-danger:hover{background:#FDF0EF}
+@media (max-width:560px){
+  .tidy-toolbar .btn-primary{flex:1 1 auto;justify-content:center;height:40px;font-size:13px}
+  .more-menu>summary{height:40px}
+  html,body{overflow-x:hidden}
+}
+</style>
+<script>
+// Tutup menu "Lainnya" saat klik di luar atau setelah memilih aksi
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.more-menu[open]').forEach(function (d) {
+    if (!d.contains(e.target) || e.target.closest('.more-menu-list button')) d.removeAttribute('open');
+  });
+});
+</script>
 </head>
 <body class="auth-pending">
 
@@ -5358,13 +5384,21 @@ create index if not exists idx_project_portfolio_next_action_date on project_por
           </div>
         </div>
 
-        <div class="portfolio-archive-toolbar" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;margin:10px 0 12px;padding:10px;background:#F3EFF6;border:1px solid #D4C7DC;border-radius:10px">
-          <button type="button" class="btn-sm" onclick="exportPortfolioExcel()">↓ Download Excel</button>
-          <button type="button" class="btn-sm" onclick="selectAllPortfolioRows()">☑ Select All</button>
-          <button type="button" class="btn-sm" onclick="clearPortfolioSelection()">Clear Selection</button>
-          <button type="button" class="btn-sm" onclick="deleteSelectedPortfolioRows()" style="color:#A33B3B;border-color:#D9AAAA">Delete Selected</button>
-          <button type="button" class="btn-sm" onclick="deleteAllPortfolioRows()" style="color:#A33B3B;border-color:#D9AAAA">Delete All</button>
-          <span id="portfolio-selection-status" style="font-size:11px;color:#6B6259;align-self:center;margin-left:4px">0 selected</span>
+        <div class="portfolio-archive-toolbar tidy-toolbar">
+          <span id="portfolio-selection-status" class="tidy-status">0 selected</span>
+          <details class="more-menu">
+            <summary title="Download, pilih, dan hapus entri"><i class="ti ti-dots"></i> Lainnya</summary>
+            <div class="more-menu-list">
+              <div class="mm-label">Download</div>
+              <button type="button" onclick="exportPortfolioExcel()"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
+              <div class="mm-label">Pilih</div>
+              <button type="button" onclick="selectAllPortfolioRows()"><i class="ti ti-checkbox"></i> Pilih semua</button>
+              <button type="button" onclick="clearPortfolioSelection()"><i class="ti ti-square"></i> Batalkan pilihan</button>
+              <hr>
+              <button type="button" class="mm-danger" onclick="deleteSelectedPortfolioRows()"><i class="ti ti-trash"></i> Hapus yang dipilih</button>
+              <button type="button" class="mm-danger" onclick="deleteAllPortfolioRows()"><i class="ti ti-trash-x"></i> Hapus semua</button>
+            </div>
+          </details>
         </div>
 
         <div class="portfolio-summary" id="portfolio-summary">
@@ -5778,28 +5812,24 @@ ALTER TABLE logbook_entries
           <button onclick="document.getElementById('logbook-migration-banner').style.display='none'" style="margin-top:6px;padding:2px 10px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:transparent;cursor:pointer;color:#92400e">Close</button>
         </div>
 
-        <div class="panel-add-toolbar logbook-action-toolbar" style="justify-content:flex-end;gap:7px;flex-wrap:wrap">
-          <button class="btn-sm" onclick="exportLogbookDisplayed()" title="Unduh catatan sesuai hasil pencarian dan filter">
-            <i class="ti ti-download"></i> Download Displayed
-          </button>
-          <button class="btn-sm" onclick="exportLogbookAll()" title="Unduh semua catatan Logbook yang dapat diakses akun ini">
-            <i class="ti ti-download"></i> Download All
-          </button>
-          <button class="btn-sm" onclick="selectAllDisplayedLogbook(true)" title="Pilih semua catatan pada hasil filter saat ini">
-            <i class="ti ti-checkbox"></i> Select All
-          </button>
-          <button class="btn-sm" onclick="selectAllDisplayedLogbook(false)" title="Batalkan semua pilihan">
-            <i class="ti ti-square"></i> Clear Selection
-          </button>
-          <button class="btn-sm" onclick="deleteSelectedLogbook()" title="Hapus catatan yang dicentang">
-            <i class="ti ti-trash"></i> Delete Selected
-          </button>
-          <button class="btn-sm" style="color:#b42318;border-color:#e5b7b3" onclick="deleteAllLogbook()" title="Hapus semua catatan yang dapat dihapus oleh akun ini">
-            <i class="ti ti-trash-x"></i> Delete All
-          </button>
+        <div class="panel-add-toolbar logbook-action-toolbar tidy-toolbar">
           <button class="btn-sm btn-primary" onclick="handleAdd()">
             <i class="ti ti-plus" aria-hidden="true"></i> Add Logbook
           </button>
+          <details class="more-menu">
+            <summary title="Download, pilih, dan hapus catatan"><i class="ti ti-dots"></i> Lainnya</summary>
+            <div class="more-menu-list">
+              <div class="mm-label">Download</div>
+              <button type="button" onclick="exportLogbookDisplayed()"><i class="ti ti-download"></i> Download yang tampil</button>
+              <button type="button" onclick="exportLogbookAll()"><i class="ti ti-file-download"></i> Download semua</button>
+              <div class="mm-label">Pilih</div>
+              <button type="button" onclick="selectAllDisplayedLogbook(true)"><i class="ti ti-checkbox"></i> Pilih semua</button>
+              <button type="button" onclick="selectAllDisplayedLogbook(false)"><i class="ti ti-square"></i> Batalkan pilihan</button>
+              <hr>
+              <button type="button" class="mm-danger" onclick="deleteSelectedLogbook()"><i class="ti ti-trash"></i> Hapus yang dipilih</button>
+              <button type="button" class="mm-danger" onclick="deleteAllLogbook()"><i class="ti ti-trash-x"></i> Hapus semua</button>
+            </div>
+          </details>
         </div>
         <div id="logbook-selection-status" style="font-size:10.5px;color:var(--text3);text-align:right;margin:-5px 0 9px">0 catatan dipilih</div>
         <!-- Binder divider tabs — filter entries by category (replaces the default "All" dropdown, specific to Logbook) -->
