@@ -3944,6 +3944,21 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-chat .chat-compose textarea { background:#fff; border-radius:15px; }
 #panel-chat .chat-bubble { border-radius:16px; box-shadow:0 5px 12px rgba(45,58,54,.045); }
 
+/* ---------- Report (tabs) ---------- */
+.rp-top { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg,14px); padding:14px 16px 0; margin-bottom:14px; }
+.rp-title-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.rp-title { font-size:20px; font-weight:800; color:var(--text1,var(--text)); }
+.rp-tabs { display:flex; gap:4px; border-top:1px solid var(--border); margin:0 -16px; padding:0 10px; overflow-x:auto; }
+.rp-tab { background:none; border:none; border-bottom:3px solid transparent; padding:11px 14px; font-size:14px; font-weight:600; color:var(--text3); cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.rp-tab.active { color:#1F4443; border-bottom-color:#1F4443; }
+.rp-pane { display:none; } .rp-pane.active { display:block; }
+#panel-result .mr-filter-grid { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px; }
+#panel-result .mr-summary { margin-bottom:12px; }
+#panel-result .mr-section-title { font-size:14px; }
+#panel-result .mr-report-grid { margin-top:14px; }
+#panel-result .result-filter-bar { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:14px; }
+#panel-result .portfolio-report-table { font-size:13px !important; }
+
 /* ---------- Attendance (simplified) ---------- */
 .absen-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg,14px); padding:14px 16px; margin-bottom:14px; }
 .absen-card-head { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--text1,var(--text)); margin-bottom:12px; }
@@ -4901,9 +4916,9 @@ document.addEventListener('click', function (e) {
 
       <!-- MANAGEMENT REPORT — first-class destination for management -->
       <div class="nav-home" id="ng-reports">
-        <button class="nav-item" id="nsub-result" onclick="switchPanel('result',this)" title="Management Report">
+        <button class="nav-item" id="nsub-result" onclick="switchPanel('result',this)" title="Report">
           <i class="ti ti-chart-donut-3 nav-icon"></i>
-          <span class="nav-label-text">Management Report</span>
+          <span class="nav-label-text">Report</span>
           <span class="nav-badge badge-blue" style="font-size:9px">LIVE</span>
         </button>
       </div>
@@ -6396,16 +6411,19 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
 
       <!-- ── Result ─────────────────────────────── -->
       <div class="panel" id="panel-result">
-
-        <div class="management-report-hero">
-          <div class="mr-head">
-            <div>
-              <div class="mr-eyebrow">Management visibility</div>
-              <div class="mr-title">Management Report</div>
-              <div class="mr-sub">Plan vs actual work, attendance, waiting items, carry forward, and project status — without exposing private Brain Dump, Notes, or Password Manager data.</div>
-            </div>
+        <div class="rp-top">
+          <div class="rp-title-row">
+            <div class="rp-title">Report</div>
             <div class="mr-live" id="result-management-status">LIVE</div>
           </div>
+          <div class="rp-tabs" role="tablist">
+            <button class="rp-tab active" data-rp="overview" onclick="switchReportTab('overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
+            <button class="rp-tab" data-rp="projects" onclick="switchReportTab('projects')"><i class="ti ti-briefcase"></i> Projects</button>
+            <button class="rp-tab" data-rp="attendance" onclick="switchReportTab('attendance')"><i class="ti ti-fingerprint"></i> Attendance</button>
+          </div>
+        </div>
+
+        <div class="rp-pane active" data-rp-pane="overview">
           <div class="mr-filter-grid">
             <div class="mr-field">
               <label for="result-report-mode">View</label>
@@ -6427,18 +6445,6 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
             </div>
             <button class="btn-sm btn-primary" type="button" onclick="resultReportToday()" style="height:34px;justify-content:center"><i class="ti ti-calendar"></i> Today</button>
           </div>
-        </div>
-
-        <section class="mr-section" style="margin:14px 0;overflow:hidden">
-          <div class="mr-section-head"><div class="mr-section-title">📋 Portfolio Report</div><span class="mr-section-count" id="portfolio-report-count">0</span></div>
-          <div style="overflow-x:auto">
-            <table class="portfolio-report-table" style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px">
-              <thead><tr style="text-align:left;background:var(--bg2)"><th style="padding:10px"><input type="checkbox" aria-label="Select all portfolio rows" onchange="togglePortfolioVisibleRows(this.checked)"></th><th style="padding:10px">No.</th><th style="padding:10px">Document / Reference No.</th><th style="padding:10px">Description</th><th style="padding:10px">Vendor</th><th style="padding:10px">Status</th><th style="padding:10px">Attachment</th></tr></thead>
-              <tbody id="portfolio-report-body"><tr><td colspan="6" style="padding:14px;color:var(--text3)">Loading portfolio report...</td></tr></tbody>
-            </table>
-          </div>
-        </section>
-
         <div class="mr-summary" id="result-management-summary">
           <div class="mr-stat planned"><div class="label">Planned</div><div class="value">—</div></div>
           <div class="mr-stat done"><div class="label">Plan Done</div><div class="value">—</div></div>
@@ -6447,16 +6453,13 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
           <div class="mr-stat waiting"><div class="label">Waiting</div><div class="value">—</div></div>
           <div class="mr-stat carry"><div class="label">Carry Forward</div><div class="value">—</div></div>
         </div>
-
         <div class="mr-plan-progress" id="result-plan-progress">
           <div class="mr-plan-text">Loading plan progress...</div>
           <div class="mr-plan-bar"><div class="mr-plan-fill" style="width:0%"></div></div>
         </div>
-
         <div class="mr-attendance-strip" id="result-management-attendance">
           <div class="loading-msg">Loading attendance...</div>
         </div>
-
         <div class="mr-report-grid">
           <section class="mr-section">
             <div class="mr-section-head"><div class="mr-section-title">📅 Planned Activities</div><span class="mr-section-count" id="mr-planned-count">0</span></div>
@@ -6467,22 +6470,29 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
             <div class="mr-list" id="mr-completed-list"><div class="mr-empty">Loading...</div></div>
           </section>
         </div>
-
-        <div class="mr-report-grid">
-          <section class="mr-section">
+          <section class="mr-section" style="margin-top:14px">
             <div class="mr-section-head"><div class="mr-section-title">⏳ Waiting / Carry Forward</div><span class="mr-section-count" id="mr-pending-count">0</span></div>
             <div class="mr-list" id="mr-pending-list"><div class="mr-empty">Loading...</div></div>
           </section>
-          <section class="mr-section">
+        </div>
+
+        <div class="rp-pane" data-rp-pane="projects">
+        <section class="mr-section" style="margin:0;overflow:hidden">
+          <div class="mr-section-head"><div class="mr-section-title">📋 Portfolio Report</div><span class="mr-section-count" id="portfolio-report-count">0</span></div>
+          <div style="overflow-x:auto">
+            <table class="portfolio-report-table" style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px">
+              <thead><tr style="text-align:left;background:var(--bg2)"><th style="padding:10px"><input type="checkbox" aria-label="Select all portfolio rows" onchange="togglePortfolioVisibleRows(this.checked)"></th><th style="padding:10px">No.</th><th style="padding:10px">Document / Reference No.</th><th style="padding:10px">Description</th><th style="padding:10px">Vendor</th><th style="padding:10px">Status</th><th style="padding:10px">Attachment</th></tr></thead>
+              <tbody id="portfolio-report-body"><tr><td colspan="6" style="padding:14px;color:var(--text3)">Loading portfolio report...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+          <section class="mr-section" style="margin-top:14px">
             <div class="mr-section-head"><div class="mr-section-title">📁 Project / Opportunity Status</div><span class="mr-section-count" id="mr-project-count">0</span></div>
             <div class="mr-list" id="mr-project-list"><div class="mr-empty">Loading...</div></div>
           </section>
         </div>
 
-        <details class="mr-legacy-details" id="result-monthly-analytics">
-          <summary>Monthly Analytics & Attendance</summary>
-          <div class="mr-legacy-body">
-
+        <div class="rp-pane" data-rp-pane="attendance">
         <!-- Filter bulan -->
         <div class="result-filter-bar">
           <label style="font-size:12px;color:var(--text2);font-weight:500">📅 Period:</label>
@@ -6492,7 +6502,7 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
         </div>
 
         <!-- Top summary cards — 4 columns -->
-        <div class="result-header" id="result-stats">
+        <div class="result-header" id="result-stats" style="display:none">
           <div class="res-card rc-blue"><div class="res-label">Schedule</div><div class="res-val">—</div></div>
           <div class="res-card rc-green"><div class="res-label">Tasks Done</div><div class="res-val">—</div></div>
           <div class="res-card rc-amber"><div class="res-label">This Week's Log</div><div class="res-val">—</div></div>
@@ -6500,10 +6510,10 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
         </div>
 
         <!-- ── SEKSI ABSENSI ── -->
-        <div class="res-section-title"><i class="ti ti-fingerprint"></i> Monthly Attendance Summary</div>
+        
 
         <!-- Kartu ringkasan absensi — 5 kolom -->
-        <div style="font-size:11px;color:var(--text3);margin-bottom:8px">* Numbers show <strong>total days</strong> (not number of people). Example: 2 people sick for 2 days each = 4 sick days.</div>
+        
         <div class="absen-summary-cards" id="absen-summary-cards">
           <div class="asc-card asc-hadir" title="Total present days for all employees this month"><div class="asc-icon">✅</div><div class="asc-val" id="asc-hadir">—</div><div class="asc-label">Present <span style="font-size:9px;opacity:0.7">days</span></div></div>
           <div class="asc-card asc-terlambat" title="Total late days for all employees this month"><div class="asc-icon">⚠️</div><div class="asc-val" id="asc-terlambat">—</div><div class="asc-label">Late <span style="font-size:9px;opacity:0.7">days</span></div></div>
@@ -6554,6 +6564,7 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
           </div>
         </div>
 
+<div style="display:none">
         <!-- ── SEKSI AKTIVITAS KERJA ── -->
         <div class="res-section-title"><i class="ti ti-chart-bar"></i> Work Activity</div>
 
@@ -6597,9 +6608,8 @@ ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS hidden_by jsonb DEFAULT '[]':
             </div>
           </div>
         </div>
-
-          </div>
-        </details>
+</div>
+        </div>
       </div>
 
       <!-- ── Absensi ─────────────────────────── -->
@@ -7692,7 +7702,7 @@ async function switchPanel(id, el) {
     document.body.classList.remove('work-talk-thread-open');
     document.getElementById('chat-wrap')?.classList.remove('mobile-show-thread');
   }
-  if (id === 'result' && !hasManagementAccess()) { alert('Management Report is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
+  if (id === 'result' && !hasManagementAccess()) { alert('Report is available only to Management and Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
   if ((id === 'links' || id === 'passvault') && !isOwner()) { id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'adminusers' && !isOwner()) { alert('Users & Access is available only to Owner.'); id='focus'; el=document.getElementById('nsub-focus'); }
   if (id === 'adminleave') { id='absen'; el=document.getElementById('nsub-absen'); }
@@ -7726,7 +7736,7 @@ async function switchPanel(id, el) {
     logbook: 'Logbook',
     notes: 'Notes',
     todo: 'To Do',
-    result: 'Management Report',
+    result: 'Report',
     notepad: 'Notepad',
     chat: 'Work Talk',
     mom: 'Minutes of Meeting',
@@ -12778,6 +12788,12 @@ function managementScheduleStateMap(todos) {
   return map;
 }
 
+function switchReportTab(tab) {
+  document.querySelectorAll('#panel-result .rp-tab').forEach(b => b.classList.toggle('active', b.dataset.rp === tab));
+  document.querySelectorAll('#panel-result .rp-pane').forEach(p => p.classList.toggle('active', p.dataset.rpPane === tab));
+  try { localStorage.setItem('wb_report_tab', tab); } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', () => { try { const t = localStorage.getItem('wb_report_tab'); if (t) switchReportTab(t); } catch (e) {} });
 async function renderManagementReport() {
   if (!hasManagementAccess()) return;
   const statusEl = document.getElementById('result-management-status');
@@ -13024,7 +13040,7 @@ async function updatePortfolioReportOutcome(id, outcome) {
 }
 
 async function renderResult() {
-  if (!hasManagementAccess()) return alert('Management Report is available only to Management and Owner.');
+  if (!hasManagementAccess()) return alert('Report is available only to Management and Owner.');
   await renderManagementReport();
   await renderPortfolioReportTable();
   // ── Set default bulan ke bulan ini jika belum dipilih ──
@@ -16623,7 +16639,7 @@ restoreTodoDraft();
     <button class="bn-item active" id="bn-core-capture" onclick="openHomeCapture(this)" aria-label="Today"><i class="ti ti-target-arrow"></i><span>Today</span><span class="bn-badge hidden" id="bn-badge-focus"></span></button>
     <button class="bn-item" id="bn-core-daily" onclick="openMobileHub('daily',this)" aria-label="Daily"><i class="ti ti-calendar-event"></i><span>Daily</span><span class="bn-badge hidden" id="bn-badge-daily"></span></button>
     <button class="bn-item" id="bn-core-projects" onclick="openMobileHub('workspace',this)" aria-label="Workspace"><i class="ti ti-folders"></i><span>Workspace</span><span class="bn-badge hidden" id="bn-badge-projects"></span></button>
-    <button class="bn-item" id="bn-core-report" onclick="switchPanelMobile('result',this)" aria-label="Management Report"><i class="ti ti-chart-donut-3"></i><span>Report</span></button>
+    <button class="bn-item" id="bn-core-report" onclick="switchPanelMobile('result',this)" aria-label="Report"><i class="ti ti-chart-donut-3"></i><span>Report</span></button>
     <button class="bn-item" id="bn-core-more" onclick="openMobileHub('more',this)" aria-label="More"><i class="ti ti-grid-dots"></i><span>More</span><span class="bn-badge hidden" id="bn-badge-more"></span></button>
   </div>
 </nav>
@@ -18557,7 +18573,7 @@ function renderFaq() {
     {
       section: '📊 Result (Reports)',
       items: [
-        { q: 'What does Management Report show?', a: 'A management-first Daily, Weekly, or Monthly view of planned activities, completed Logbook results, unplanned work, waiting/carry-forward status, attendance, and active project or opportunity status. Monthly analytics remain available in the expandable section below.' },
+        { q: 'What does Report show?', a: 'A management-first Daily, Weekly, or Monthly view of planned activities, completed Logbook results, unplanned work, waiting/carry-forward status, attendance, and active project or opportunity status. Monthly analytics remain available in the expandable section below.' },
         { q: 'What do the Sick/Leave/Time Off numbers in Result mean?', a: 'Those numbers are <strong>total days</strong> (not number of people). For example, "Sick: 3" means there were 3 total sick days that month across all employees.' },
         { q: 'How do I export a report?', a: 'Click the <strong>Export</strong> button in the top-right corner. Excel, PDF, PNG Screenshot, or JSON Backup formats are available.' },
       ]
