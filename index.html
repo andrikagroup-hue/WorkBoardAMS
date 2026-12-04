@@ -4591,6 +4591,10 @@ document.addEventListener('click', function (e) {
   .mp-table{font-size:9.5px}
   .mp-footer{margin-top:18px}
 }
+
+/* PDF page: fixed A4 size, footer at the bottom */
+.mom-paper.mom-paper-print{width:794px;min-height:1123px;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:56px 52px 30px;box-sizing:border-box;display:flex;flex-direction:column}
+.mom-paper.mom-paper-print .mp-footer{margin-top:auto;padding-top:30px}
 </style>
 </head>
 <body class="auth-pending">
@@ -20169,8 +20173,9 @@ async function renderMom(){
     const rows=(m.topics||[]).map(t=>(String(t.topic||'').trim()?`<tr class="mp-group"><td colspan="2">${momEsc(t.topic)}</td><td></td><td></td></tr>`:'')+(t.items||[]).map(it=>`<tr><td class="mp-dash">-</td><td>${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
     return `<div class="mom-sheet-wrap">
       <div class="mom-sheet-bar"><span class="mom-week">Week ${i+1}</span>
-        ${canManage?`<div class="mom-card-actions"><button class="btn-sm" type="button" onclick="openMomForm('${m.id}')"><i class="ti ti-pencil"></i> Edit</button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')"><i class="ti ti-trash"></i> Delete</button></div>`:''}</div>
-      <div class="mom-paper">
+        <div class="mom-card-actions"><button class="btn-sm" type="button" onclick="downloadMomPdf('${m.id}', this)"><i class="ti ti-file-type-pdf"></i> PDF</button>
+        ${canManage?`<button class="btn-sm" type="button" onclick="openMomForm('${m.id}')"><i class="ti ti-pencil"></i> Edit</button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')"><i class="ti ti-trash"></i> Delete</button>`:''}</div></div>
+      <div class="mom-paper" data-mom-id="${m.id}">
         <div class="mp-head"><div><div class="mp-label-title">Meeting Title:</div><div class="mp-title">${momEsc(m.title||'')}</div></div><img class="mp-logo" src="assets/mom/logo.png" alt="AMS"></div>
         <div class="mp-date-row"><div><span class="mp-date-label">DATE</span><span class="mp-date">${momEsc(momFmtDate(m.meeting_date))}</span></div><div class="mp-type">${momEsc((m.meeting_type||'').replace(/\s+/g,' '))}</div></div>
         <table class="mp-info"><tr><th>LEADER BY</th><td>${momEsc(m.leader||'')}</td><td class="mp-wide"></td></tr><tr><th></th><td></td><td class="mp-wide"></td></tr><tr><th>ATTENDEES</th><td>${momEsc(m.attendees||'')}</td><td class="mp-wide"></td></tr><tr><th></th><td></td><td class="mp-wide"></td></tr></table>
@@ -20244,6 +20249,37 @@ async function deleteMom(id){
   const {error}=await sb.from('mom_meetings').delete().eq('id',id);
   if(error) return alert('Could not delete: '+error.message);
   await renderMom();
+}
+
+
+// Download one MoM as an A4 PDF (same look as the template) — for sharing right after the meeting
+async function downloadMomPdf(id, btn){
+  const src=document.querySelector(`.mom-paper[data-mom-id="${id}"]`);
+  const m=momCache.find(x=>String(x.id)===String(id));
+  if(!src||!m) return alert('MoM not found. Please reload the page.');
+  if(!window.html2canvas||!window.jspdf) return alert('The PDF library is not loaded yet. Reload WorkBoard and try again.');
+  const old=btn?btn.innerHTML:''; if(btn){btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i> Preparing...';}
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
+  const page=src.cloneNode(true);
+  page.classList.add('mom-paper-print');
+  host.appendChild(page); document.body.appendChild(host);
+  try{
+    await Promise.all([...page.querySelectorAll('img')].map(img=>img.complete?null:new Promise(r=>{img.onload=img.onerror=r;})));
+    const canvas=await html2canvas(page,{backgroundColor:'#ffffff',scale:2,useCORS:true,windowWidth:794});
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
+    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
+    const imgH=canvas.height*pw/canvas.width;
+    if(imgH<=ph+1){ pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,imgH); }
+    else {
+      const pagePx=Math.floor(canvas.width*ph/pw); let y=0, first=true;
+      while(y<canvas.height){ const c=document.createElement('canvas'); c.width=canvas.width; c.height=Math.min(pagePx,canvas.height-y); c.getContext('2d').drawImage(canvas,0,y,c.width,c.height,0,0,c.width,c.height);
+        if(!first) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,c.height*pw/c.width); y+=pagePx; first=false; }
+    }
+    const d=String(m.meeting_date||'').split('-'); const tag=d.length===3?`${d[2]}${d[1]}${d[0].slice(2)}`:'';
+    pdf.save(`MoM_${tag}.pdf`);
+  }catch(e){ console.error(e); alert('Could not create the PDF: '+(e.message||e)); }
+  finally{ host.remove(); if(btn){btn.disabled=false;btn.innerHTML=old;} }
 }
 
 let _momJsZipPromise=null;
