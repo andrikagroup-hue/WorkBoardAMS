@@ -4714,6 +4714,9 @@ document.addEventListener('click', function (e) {
             <i class="ti ti-book"></i> Logbook
             <span class="nav-badge badge-blue" id="badge-log">0</span>
           </button>
+          <button class="nav-sub-item" id="nsub-mom" onclick="switchPanel('mom',this)">
+            <i class="ti ti-notes"></i> Minutes of Meeting
+          </button>
         </div>
       </div>
 
@@ -4763,9 +4766,6 @@ document.addEventListener('click', function (e) {
           <i class="ti ti-chevron-right nav-arrow"></i>
         </button>
         <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-mom" onclick="switchPanel('mom',this)">
-            <i class="ti ti-notes"></i> Minutes of Meeting
-          </button>
           <button class="nav-sub-item" id="nsub-chat" onclick="switchPanel('chat',this)">
             <i class="ti ti-message-circle-2"></i> Work Talk
             <span class="nav-badge badge-red" id="badge-chat">0</span>
@@ -5932,7 +5932,6 @@ ALTER TABLE logbook_entries
           <button type="button" class="binder-tab bt-all active" onclick="logBinderFilter('', this)">All</button>
           <button type="button" class="binder-tab bt-report" onclick="logBinderFilter('report', this)">Reports</button>
           <button type="button" class="binder-tab bt-note" onclick="logBinderFilter('note', this)">Notes</button>
-          <button type="button" class="binder-tab bt-meeting" onclick="logBinderFilter('meeting', this)">Meetings</button>
           <button type="button" class="binder-tab bt-issue" onclick="logBinderFilter('issue', this)">Issues</button>
         </div>
 
@@ -5944,15 +5943,14 @@ ALTER TABLE logbook_entries
                 <label class="log-form-label">Activity</label>
                 <input id="log-title" placeholder="Entry title..." oninput="autosaveLogDraft()" />
                 <div class="log-type-picker" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-                  <button type="button" class="binder-tab bt-report" data-val="report" onclick="setLogType('report')">Report</button>
+                  <button type="button" class="binder-tab bt-report active" data-val="report" onclick="setLogType('report')">Report</button>
                   <button type="button" class="binder-tab bt-note" data-val="note" onclick="setLogType('note')">Note</button>
-                  <button type="button" class="binder-tab bt-meeting active" data-val="meeting" onclick="setLogType('meeting')">Meeting</button>
                   <button type="button" class="binder-tab bt-issue" data-val="issue" onclick="setLogType('issue')">Issue</button>
                 </div>
                 <select id="log-type" style="display:none" onchange="autosaveLogDraft()">
-                  <option value="report">Report</option>
+                  <option value="report" selected>Report</option>
                   <option value="note">Note</option>
-                  <option value="meeting" selected>Meeting</option>
+                  <option value="meeting">Meeting</option>
                   <option value="issue">Issue</option>
                 </select>
               </div>
@@ -11027,7 +11025,7 @@ async function editLog(id) {
   editingLogId = id;
   quillLog.container.dataset.wbRecordId = id;
   document.getElementById('log-title').value = l.title || '';
-  document.getElementById('log-type').value = l.type || 'meeting';
+  document.getElementById('log-type').value = l.type || 'report';
   syncLogTypeTabs();
   const privacyEl = document.getElementById('log-privacy');
   privacyEl.value = l.is_private ? 'true' : 'false';
@@ -11051,7 +11049,7 @@ function resetLogForm() {
   editingLogId = null;
   wbResetEditorRecordId(quillLog);
   document.getElementById('log-title').value = '';
-  document.getElementById('log-type').value = 'meeting';
+  document.getElementById('log-type').value = 'report';
   syncLogTypeTabs();
   const privacyEl = document.getElementById('log-privacy');
   privacyEl.value = 'false';
@@ -11134,7 +11132,7 @@ function maybeRestoreLogDraft() {
   const draft = loadDraft(currentLogDraftScope());
   if (!draft) { setDraftStatus('logbook', ''); return; }
   document.getElementById('log-title').value = draft.title || '';
-  document.getElementById('log-type').value = draft.type || 'meeting';
+  document.getElementById('log-type').value = draft.type || 'report';
   syncLogTypeTabs();
   document.getElementById('log-privacy').value = draft.privacy || 'false';
   document.getElementById('log-entry-date').value = draft.entryDate || todayStr();
@@ -13842,10 +13840,10 @@ function toggleNavGroup(groupId) {
 // Open the nav-group that contains the given panel id
 function openNavGroupForPanel(panelId) {
   const map = {
-    schedule: 'ng-daily', logbook: 'ng-daily',
+    schedule: 'ng-daily', logbook: 'ng-daily', mom: 'ng-daily',
     portfolio: 'ng-projects', tracker: 'ng-projects', kanban: 'ng-projects', gantt: 'ng-projects', matrix: 'ng-projects', recurring: 'ng-projects',
     notes: 'ng-tasks', todo: 'ng-tasks', notepad: 'ng-tasks',
-    chat: 'ng-comm', mom: 'ng-comm',
+    chat: 'ng-comm',
     absen: 'ng-hr', adminleave: 'ng-hr',
     result: 'ng-reports',
     links: 'ng-links', passvault: 'ng-links',
@@ -16582,6 +16580,7 @@ restoreTodoDraft();
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('schedule')"><i class="ti ti-calendar-event"></i><span>Daily Schedule<small>Plan appointments and time</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('logbook')"><i class="ti ti-book"></i><span>Logbook<small>Record what happened today</small></span></button>
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
         </div>
       </div>
     </div>
@@ -16598,7 +16597,6 @@ restoreTodoDraft();
         <div class="mobile-hub-label">Work</div>
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('chat')"><i class="ti ti-message-circle-2"></i><span>Work Talk<small>Team communication</small></span></button>
-          <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('absen')"><i class="ti ti-fingerprint"></i><span>Attendance<small>Attendance and leave</small></span></button>
           <button class="mobile-hub-item" id="bn-admin-leave" style="display:none" onclick="mobileHubNavigate('adminleave')"><i class="ti ti-calendar-off"></i><span>Leave Management<small>Management / Owner approval</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('links')"><i class="ti ti-link"></i><span>Resources<small>Links and references</small></span></button>
