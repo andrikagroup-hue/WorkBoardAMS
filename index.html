@@ -5253,7 +5253,7 @@ document.addEventListener('click', function (e) {
           <!-- Right column: summary of the next 6 days -->
           <div class="sched-col-right">
             <div class="sched-side-card">
-              <div class="sched-side-header"><i class="ti ti-calendar-stats"></i> Week at a Glance</div>
+              <div class="sched-side-header"><i class="ti ti-calendar-stats"></i> Coming Up</div>
               <div class="sched-week-list" id="sched-week-list">
                 <div class="loading-msg">Loading...</div>
               </div>
@@ -9284,38 +9284,31 @@ function _updateScheduleHeader() {
   if (dayMonthEl) dayMonthEl.textContent = valid ? d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '–';
 }
 
-// Isi kolom kanan "Week at a Glance" — ringkasan 6 hari setelah tanggal yang sedang dilihat
+// Right column "Coming Up" — the next scheduled activities AFTER the date being viewed,
+// however far ahead (not only the next 6 days), so future plans in other months show up too.
 async function renderScheduleWeekGlance(baseDateStr) {
   const listEl = document.getElementById('sched-week-list');
   if (!listEl) return;
-  const base = new Date((baseDateStr || todayStr()) + 'T00:00:00');
-  if (isNaN(base)) { listEl.innerHTML = ''; return; }
-  const days = [];
-  for (let i = 1; i <= 6; i++) {
-    const d = new Date(base);
-    d.setDate(d.getDate() + i);
-    days.push(d);
-  }
-  const toStr = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-  const startStr = toStr(days[0]);
-  const endStr = toStr(days[days.length - 1]);
+  const base = baseDateStr || todayStr();
+  listEl.innerHTML = '<div class="sched-week-empty" style="padding:10px 12px">Loading...</div>';
   let data = [];
   try {
-    const { data: rows } = await withTimeout(sb.from('schedule_events').select('*').gte('event_date', startStr).lte('event_date', endStr).order('time_start'));
-    data = applyPrivacy(rows) || [];
-  } catch (e) { /* biarkan kosong kalau gagal, jangan blokir panel utama */ }
-  listEl.innerHTML = days.map(d => {
-    const dStr = toStr(d);
-    const dayEvents = data.filter(e => e.event_date === dStr);
-    const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
-    const evHtml = dayEvents.length
-      ? dayEvents.slice(0, 3).map(e => `<div class="sched-week-event-line">• ${escHtml(e.title || '')}</div>`).join('')
-        + (dayEvents.length > 3 ? `<div class="sched-week-event-line">+${dayEvents.length - 3} lainnya</div>` : '')
-      : `<div class="sched-week-empty">No activities</div>`;
-    return `<div class="sched-week-item">
+    const { data: rows } = await withTimeout(sb.from('schedule_events').select('*').gt('event_date', base).order('event_date').order('time_start').limit(40));
+    data = (applyPrivacy(rows) || []).slice(0, 12);
+  } catch (e) { /* keep empty, never block the main panel */ }
+  if (!data.length) { listEl.innerHTML = '<div class="sched-week-empty" style="padding:14px 12px;line-height:1.5">Nothing scheduled after this date yet.<br>Add a schedule on a future date and it will show here.</div>'; return; }
+  const byDate = {};
+  data.forEach(e => { (byDate[e.event_date] = byDate[e.event_date] || []).push(e); });
+  listEl.innerHTML = Object.keys(byDate).slice(0, 6).map(dStr => {
+    const d = new Date(dStr + 'T00:00:00');
+    const evs = byDate[dStr];
+    const label = d.toLocaleDateString('en-GB', { weekday: 'long' }) + ' · ' + d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    const evHtml = evs.slice(0, 3).map(e => `<div class="sched-week-event-line">• ${e.time_start ? escHtml(e.time_start.slice(0,5)) + ' ' : ''}${escHtml(e.title || '')}</div>`).join('')
+      + (evs.length > 3 ? `<div class="sched-week-event-line">+${evs.length - 3} more</div>` : '');
+    return `<div class="sched-week-item" style="cursor:pointer" title="Open this date" onclick="const i=document.getElementById('sched-date'); if(i){i.value='${dStr}'; renderSchedule();}">
       <div class="sched-week-daynum">${d.getDate()}</div>
       <div class="sched-week-info">
-        <div class="sched-week-dayname">${dayName}</div>
+        <div class="sched-week-dayname">${escHtml(label)}</div>
         <div class="sched-week-events">${evHtml}</div>
       </div>
     </div>`;
