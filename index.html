@@ -4776,9 +4776,6 @@ document.addEventListener('click', function (e) {
             <i class="ti ti-book"></i> Logbook
             <span class="nav-badge badge-blue" id="badge-log">0</span>
           </button>
-          <button class="nav-sub-item" id="nsub-mom" onclick="switchPanel('mom',this)">
-            <i class="ti ti-notes"></i> Minutes of Meeting
-          </button>
           <button class="nav-sub-item" id="nsub-todo" onclick="switchPanel('todo',this)">
             <i class="ti ti-checkbox"></i> To Do
             <span class="nav-badge badge-red" id="badge-todo">0</span>
@@ -4788,14 +4785,20 @@ document.addEventListener('click', function (e) {
 
       <!-- PROJECTS -->
       <div class="nav-group" id="ng-projects">
-        <button class="nav-item" onclick="toggleNavGroup('ng-projects')" title="Projects">
+        <button class="nav-item" onclick="toggleNavGroup('ng-projects')" title="Workspace">
           <i class="ti ti-folders nav-icon"></i>
-          <span class="nav-label-text">Projects</span>
+          <span class="nav-label-text">Workspace</span>
           <i class="ti ti-chevron-right nav-arrow"></i>
         </button>
         <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-projects" onclick="switchProjectView(lastProjectView || 'tracker',this)">
-            <i class="ti ti-layout-dashboard"></i> Projects Workspace
+          <button class="nav-sub-item" id="nsub-portfolio" onclick="switchProjectView('portfolio',this)">
+            <i class="ti ti-briefcase"></i> Project Portfolio
+          </button>
+          <button class="nav-sub-item" id="nsub-mom" onclick="switchPanel('mom',this)">
+            <i class="ti ti-notes"></i> Minutes of Meeting
+          </button>
+          <button class="nav-sub-item" id="nsub-projects" onclick="switchProjectView('tracker',this)">
+            <i class="ti ti-clock"></i> Tracker
             <span class="nav-badge badge-amber" id="badge-track">0</span>
           </button>
         </div>
@@ -7660,8 +7663,8 @@ async function switchPanel(id, el) {
     brain: 'Brain Dump',
     followup: 'Follow Up Center',
     schedule: 'Schedule',
-    portfolio: 'Projects',
-    tracker: 'Projects',
+    portfolio: 'Project Portfolio',
+    tracker: 'Tracker',
     kpi: 'Projects — KPI Dashboard',
     kanban: 'Projects',
     gantt: 'Projects',
@@ -11552,7 +11555,7 @@ let lastProjectView = PROJECT_VIEWS.includes(savedProjectView) ? savedProjectVie
 function syncProjectWorkspaceTabs(id) {
   const bar = document.getElementById('project-workspace-tabs');
   const isProject = PROJECT_VIEWS.includes(id);
-  if (bar) bar.classList.toggle('show', isProject);
+  if (bar) bar.classList.remove('show');
   if (isProject) {
     lastProjectView = id;
     localStorage.setItem('wb_last_project_view', id);
@@ -11561,7 +11564,7 @@ function syncProjectWorkspaceTabs(id) {
 }
 async function switchProjectView(id, el) {
   if (!PROJECT_VIEWS.includes(id)) id = 'tracker';
-  const nav = el || document.getElementById('nsub-projects');
+  const nav = el || document.getElementById(id === 'portfolio' ? 'nsub-portfolio' : 'nsub-projects');
   await switchPanel(id, nav);
   if (nav) nav.classList.add('active');
 }
@@ -12272,8 +12275,8 @@ async function todayCancel(src,id){
 async function todayOpen(src,id){
   if(src==='todo')return focusOpenTodo(id);
   if(src==='schedule'){await switchPanel('schedule',document.getElementById('nsub-schedule')); editSchedule(id); return;}
-  if(src==='tracker'){await switchProjectView('tracker',document.getElementById('nsub-projects')); setTimeout(()=>ptOpenEdit(id),80); return;}
-  if(src==='portfolio'){await switchProjectView('portfolio',document.getElementById('nsub-projects')); setTimeout(()=>{openPortfolioForm(id); if(todayFindItem(src,id)?._kind==='portfolio-noaction')document.getElementById('portfolio-next-action')?.focus();},80);}
+  if(src==='tracker'){await switchProjectView('tracker'); setTimeout(()=>ptOpenEdit(id),80); return;}
+  if(src==='portfolio'){await switchProjectView('portfolio'); setTimeout(()=>{openPortfolioForm(id); if(todayFindItem(src,id)?._kind==='portfolio-noaction')document.getElementById('portfolio-next-action')?.focus();},80);}
 }
 
 setInterval(()=>{ if(document.hidden)return; if(currentPanel==='focus')renderTodayFocus(); if(currentPanel==='followup')renderFollowUpCenter(); },60000);
@@ -13844,7 +13847,7 @@ function toggleNavGroup(groupId) {
 // Open the nav-group that contains the given panel id
 function openNavGroupForPanel(panelId) {
   const map = {
-    schedule: 'ng-daily', logbook: 'ng-daily', mom: 'ng-daily', todo: 'ng-daily',
+    schedule: 'ng-daily', logbook: 'ng-daily', mom: 'ng-projects', todo: 'ng-daily',
     portfolio: 'ng-projects', tracker: 'ng-projects', kanban: 'ng-projects', gantt: 'ng-projects', matrix: 'ng-projects', recurring: 'ng-projects',
     notes: 'ng-tasks', notepad: 'ng-tasks',
     chat: 'ng-comm',
@@ -16566,7 +16569,7 @@ restoreTodoDraft();
   <div class="bottom-nav-inner">
     <button class="bn-item active" id="bn-core-capture" onclick="openHomeCapture(this)" aria-label="Today"><i class="ti ti-target-arrow"></i><span>Today</span><span class="bn-badge hidden" id="bn-badge-focus"></span></button>
     <button class="bn-item" id="bn-core-daily" onclick="openMobileHub('daily',this)" aria-label="Daily"><i class="ti ti-calendar-event"></i><span>Daily</span><span class="bn-badge hidden" id="bn-badge-daily"></span></button>
-    <button class="bn-item" id="bn-core-projects" onclick="openProjectsMobile(this)" aria-label="Projects"><i class="ti ti-folders"></i><span>Projects</span><span class="bn-badge hidden" id="bn-badge-projects"></span></button>
+    <button class="bn-item" id="bn-core-projects" onclick="openMobileHub('workspace',this)" aria-label="Workspace"><i class="ti ti-folders"></i><span>Workspace</span><span class="bn-badge hidden" id="bn-badge-projects"></span></button>
     <button class="bn-item" id="bn-core-report" onclick="switchPanelMobile('result',this)" aria-label="Management Report"><i class="ti ti-chart-donut-3"></i><span>Report</span></button>
     <button class="bn-item" id="bn-core-more" onclick="openMobileHub('more',this)" aria-label="More"><i class="ti ti-grid-dots"></i><span>More</span><span class="bn-badge hidden" id="bn-badge-more"></span></button>
   </div>
@@ -16584,8 +16587,17 @@ restoreTodoDraft();
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('schedule')"><i class="ti ti-calendar-event"></i><span>Schedule<small>Plan appointments and time</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('logbook')"><i class="ti ti-book"></i><span>Logbook<small>Record what happened today</small></span></button>
-          <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('todo')"><i class="ti ti-checkbox"></i><span>To Do<small>Team tasks by person</small></span></button>
+        </div>
+      </div>
+    </div>
+    <div id="mobile-hub-workspace" style="display:none">
+      <div class="mobile-hub-section">
+        <div class="mobile-hub-label">Workspace</div>
+        <div class="mobile-hub-grid">
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('portfolio')"><i class="ti ti-briefcase"></i><span>Project Portfolio<small>Projects, BOQ and orders</small></span></button>
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('mom')"><i class="ti ti-notes"></i><span>Minutes of Meeting<small>Weekly MoM</small></span></button>
+          <button class="mobile-hub-item" onclick="mobileHubNavigate('tracker')"><i class="ti ti-clock"></i><span>Tracker<small>Project progress</small></span></button>
         </div>
       </div>
     </div>
@@ -16623,7 +16635,7 @@ restoreTodoDraft();
 <script>
 const MOBILE_PANEL_BUCKET = {
   focus:'capture', schedule:'daily', logbook:'daily',
-  portfolio:'projects', tracker:'projects', kanban:'projects', gantt:'projects', matrix:'projects', recurring:'projects',
+  portfolio:'projects', tracker:'projects', mom:'projects', kanban:'projects', gantt:'projects', matrix:'projects', recurring:'projects',
   result:'report',
   brain:'capture', followup:'capture'
 };
@@ -16658,17 +16670,19 @@ function openMobileHub(type, el) {
   const backdrop = document.getElementById('mobile-hub-backdrop');
   const daily = document.getElementById('mobile-hub-daily');
   const more = document.getElementById('mobile-hub-more');
+  const ws = document.getElementById('mobile-hub-workspace');
   const title = document.getElementById('mobile-hub-title');
   if (!backdrop || !daily || !more) return;
-  const isDaily = type === 'daily';
+  const isDaily = type === 'daily', isWs = type === 'workspace';
   daily.style.display = isDaily ? 'block' : 'none';
-  more.style.display = isDaily ? 'none' : 'block';
-  if (title) title.textContent = isDaily ? 'Daily' : 'More';
+  if (ws) ws.style.display = isWs ? 'block' : 'none';
+  more.style.display = (isDaily || isWs) ? 'none' : 'block';
+  if (title) title.textContent = isDaily ? 'Daily' : isWs ? 'Workspace' : 'More';
   backdrop.classList.add('show');
   backdrop.setAttribute('aria-hidden','false');
   document.body.classList.add('mobile-hub-open');
-  setMobileCoreActive(isDaily ? 'daily' : 'more');
-  const visiblePanel = isDaily ? daily : more;
+  setMobileCoreActive(isDaily ? 'daily' : isWs ? 'projects' : 'more');
+  const visiblePanel = isDaily ? daily : isWs ? ws : more;
   setTimeout(() => visiblePanel.querySelector('.mobile-hub-item')?.focus(), 0);
 }
 
