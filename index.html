@@ -4804,38 +4804,26 @@ document.addEventListener('click', function (e) {
         </div>
       </div>
 
-      <!-- PERSONAL -->
-      <div class="nav-group" id="ng-tasks">
-        <button class="nav-item" onclick="toggleNavGroup('ng-tasks')" title="Personal">
-          <i class="ti ti-user-heart nav-icon"></i>
-          <span class="nav-label-text">Personal</span>
-          <i class="ti ti-chevron-right nav-arrow"></i>
+      <!-- NOTES (single item) -->
+      <div class="nav-home" id="ng-tasks">
+        <button class="nav-item" id="nsub-notes" onclick="switchPanel('notes',this)" title="Notes">
+          <i class="ti ti-notes nav-icon"></i>
+          <span class="nav-label-text">Notes</span>
+          <span class="nav-badge badge-blue" id="badge-notes">0</span>
         </button>
-        <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-notes" onclick="switchPanel('notes',this)">
-            <i class="ti ti-notes"></i> Notes
-            <span class="nav-badge badge-blue" id="badge-notes">0</span>
-          </button>
-          <button class="nav-sub-item" id="nsub-notepad" onclick="switchPanel('notepad',this)">
-            <i class="ti ti-notebook"></i> Notepad
-            <span class="nav-badge badge-blue" id="badge-notepad">0</span>
-          </button>
-        </div>
+        <button class="nav-sub-item" id="nsub-notepad" style="display:none" onclick="switchPanel('notepad',this)">
+          <i class="ti ti-notebook"></i> Notepad
+          <span class="nav-badge badge-blue" id="badge-notepad">0</span>
+        </button>
       </div>
 
-      <!-- COMMUNICATION -->
-      <div class="nav-group" id="ng-comm">
-        <button class="nav-item" onclick="toggleNavGroup('ng-comm')" title="Communication">
-          <i class="ti ti-message-2 nav-icon"></i>
-          <span class="nav-label-text">Communication</span>
-          <i class="ti ti-chevron-right nav-arrow"></i>
+      <!-- WORK TALK (single item) -->
+      <div class="nav-home" id="ng-comm">
+        <button class="nav-item" id="nsub-chat" onclick="switchPanel('chat',this)" title="Work Talk">
+          <i class="ti ti-message-circle-2 nav-icon"></i>
+          <span class="nav-label-text">Work Talk</span>
+          <span class="nav-badge badge-red" id="badge-chat">0</span>
         </button>
-        <div class="nav-submenu">
-          <button class="nav-sub-item" id="nsub-chat" onclick="switchPanel('chat',this)">
-            <i class="ti ti-message-circle-2"></i> Work Talk
-            <span class="nav-badge badge-red" id="badge-chat">0</span>
-          </button>
-        </div>
       </div>
 
       <!-- HR -->
