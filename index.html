@@ -13953,7 +13953,7 @@ function logbookExportRows(rows) {
     const autoBody = !savedBody ? logbookExportPlainText(logbookAutoSummary(r) || '') : '';
     return {
       'Date': r.entry_date || '',
-      'Time': r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '',
+      'Time': r.created_at ? new Date(r.created_at).toLocaleString('en-GB') : '',
       'Title': r.title || '',
       'Category': r.type || '',
       'Full Content': savedBody || autoBody || '[No saved content; only title/metadata available]',
@@ -13998,7 +13998,7 @@ async function writeLogbookExport(rows, suffix) {
       const info=wb.addWorksheet('Info');
       info.columns=[{width:28},{width:100}];
       info.addRow(['Total entries',data.length]);
-      info.addRow(['Created at',new Date().toLocaleString('id-ID')]);
+      info.addRow(['Created at',new Date().toLocaleString('en-GB')]);
       info.addRow(['Content note','If Full Content shows an auto summary, the original entry has no saved body. The Content Source column shows which is which.']);
       info.getRow(1).font={bold:true};
       const buffer=await wb.xlsx.writeBuffer();
@@ -17414,7 +17414,7 @@ async function renderAbsenRekap() {
         fetchAllLeaveForMonth(start, end)
       ]);
       const [yy, mm] = monthValue.split('-').map(Number);
-      displayPeriod = new Date(yy, mm - 1, 1).toLocaleDateString('id-ID', { month:'long', year:'numeric' });
+      displayPeriod = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
     } else {
       let q = sb.from('attendance').select(ATT_COLS_LITE).eq('tanggal', filterDate).order('clock_in', {ascending: true});
       if (filterStatus && !['izin','sakit','cuti'].includes(filterStatus)) q = q.eq('status', filterStatus);
@@ -17427,7 +17427,7 @@ async function renderAbsenRekap() {
       );
       if (leaveErr) throw leaveErr;
       leaveData = leaves || [];
-      displayPeriod = new Date(filterDate + 'T00:00:00').toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'});
+      displayPeriod = new Date(filterDate + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric'});
     }
 
     if (requestSeq !== absenRekapRequestSeq) return; // ignore stale response from an older filter/month request
@@ -19118,7 +19118,7 @@ async function exportAbsenMonthlyExcel() {
     report.mergeCells('A4:B4'); report.getCell('A4').value = 'Period';
     report.getCell('C4').value = monthValue;
     report.mergeCells('A5:B5'); report.getCell('A5').value = 'Printed on';
-    report.mergeCells('C5:D5'); report.getCell('C5').value = new Date().toLocaleDateString('id-ID');
+    report.mergeCells('C5:D5'); report.getCell('C5').value = new Date().toLocaleDateString('en-GB');
     report.mergeCells('F4:I4');
     report.getCell('F4').value = 'ATTENDANCE SUMMARY';
     const summaryItems = [
@@ -19324,7 +19324,7 @@ async function exportAbsenMonthlyExcel() {
     summary.addRows([
       ['WORKBOARD AMS — MONTHLY ATTENDANCE ARCHIVE'],
       ['Month', monthValue], ['Attendance records', rows.length], ['Leave request records overlapping month', leaveRows.length],
-      ['Generated at', new Date().toLocaleString('id-ID')],
+      ['Generated at', new Date().toLocaleString('en-GB')],
       ['Photo note', 'Selfie photos are embedded in the Attendance Detail sheet. Keep this file: photos on the server are deleted together with the monthly archive.'],
       ['Archive deletion', 'Attendance rows only. Leave Requests are not deleted by the archive cleanup.']
     ]);
