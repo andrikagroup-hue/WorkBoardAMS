@@ -4596,6 +4596,16 @@ document.addEventListener('click', function (e) {
 .mom-paper.mom-paper-print{width:794px;min-height:1123px;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:56px 52px 30px;box-sizing:border-box;display:flex;flex-direction:column}
 .mom-paper.mom-paper-print .mp-footer{margin-top:auto;padding-top:30px}
 .mom-paper.mom-paper-print .mom-due-late{color:inherit;font-weight:normal}
+
+#mom-pdf-picker{position:fixed;inset:0;background:rgba(20,30,30,.35);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
+#mom-pdf-picker .mpp-box{background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:18px;width:100%;max-width:380px}
+#mom-pdf-picker .mpp-title{font-weight:800;font-size:15px;color:var(--text1)}
+#mom-pdf-picker .mpp-sub{font-size:12px;color:var(--text3);margin:2px 0 12px}
+#mom-pdf-picker button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #E4DED4;background:#fff;border-radius:11px;padding:10px 12px;margin-bottom:7px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;color:var(--text1)}
+#mom-pdf-picker button:hover{background:#F2F6F5;border-color:#9CC3C1}
+#mom-pdf-picker button small{font-weight:500;color:var(--text3);margin-left:auto;font-size:11px;text-align:right}
+#mom-pdf-picker button .mom-week{margin:0}
+#mom-pdf-picker .mpp-cancel{justify-content:center;font-weight:600;color:var(--text2);margin:4px 0 0}
 </style>
 </head>
 <body class="auth-pending">
@@ -6212,7 +6222,6 @@ ALTER TABLE logbook_entries
         </div>
         <div class="mom-toolbar">
           <label class="mom-month-wrap"><i class="ti ti-calendar-month"></i><input type="month" id="mom-month" onchange="renderMom()" aria-label="Month" /></label>
-          <button class="btn-sm" type="button" onclick="exportMomMonth()" id="mom-export-btn"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
           <button class="btn-sm btn-primary mom-manage-only" type="button" onclick="openMomForm()"><i class="ti ti-plus"></i> New MoM</button>
         </div>
         <div class="form-box mom-form" id="mom-form" style="display:none">
@@ -13690,6 +13699,7 @@ function getPanelExportMeta() {
 
 function exportCurrentToExcel() {
   closeExportMenu();
+  if (currentPanel === 'mom') { exportMomMonth(); return; }
   if (currentPanel === 'absen') { exportAbsenToExcel(); return; }
   const meta = getPanelExportMeta()[currentPanel];
   if (!meta || !meta.getRows) { alert('Excel export is not available for this panel yet. Use PDF Export or PNG Screenshot instead.'); return; }
@@ -13730,6 +13740,7 @@ async function exportCurrentToPNG() {
 
 async function exportCurrentToPDF() {
   closeExportMenu();
+  if (currentPanel === 'mom') { openMomPdfPicker(); return; }
   if (currentPanel === 'absen') { exportAbsenToPDF(); return; }
   const canvas = await captureCurrentPanel();
   const { jsPDF } = window.jspdf;
@@ -20174,7 +20185,7 @@ async function renderMom(){
     const rows=(m.topics||[]).map(t=>(String(t.topic||'').trim()?`<tr class="mp-group"><td colspan="2">${momEsc(t.topic)}</td><td></td><td></td></tr>`:'')+(t.items||[]).map(it=>`<tr><td class="mp-dash">-</td><td>${momEsc(it.text||'').replace(/\n/g,'<br>')}</td><td class="c">${momEsc(it.pic||'')}</td><td class="c ${it.due && it.due<today?'mom-due-late':''}">${momEsc(momFmtDate(it.due))}</td></tr>`).join('')).join('');
     return `<div class="mom-sheet-wrap">
       <div class="mom-sheet-bar"><span class="mom-week">Week ${i+1}</span>
-        <div class="mom-card-actions"><button class="btn-sm" type="button" onclick="downloadMomPdf('${m.id}', this)"><i class="ti ti-file-type-pdf"></i> PDF</button>
+        <div class="mom-card-actions">
         ${canManage?`<button class="btn-sm" type="button" onclick="openMomForm('${m.id}')"><i class="ti ti-pencil"></i> Edit</button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')"><i class="ti ti-trash"></i> Delete</button>`:''}</div></div>
       <div class="mom-paper" data-mom-id="${m.id}">
         <div class="mp-head"><div><div class="mp-label-title">Meeting Title:</div><div class="mp-title">${momEsc(m.title||'')}</div></div><img class="mp-logo" src="assets/mom/logo.png" alt="AMS"></div>
@@ -20283,6 +20294,20 @@ async function downloadMomPdf(id, btn){
   finally{ host.remove(); if(btn){btn.disabled=false;btn.innerHTML=old;} }
 }
 
+
+// Export ▸ PDF on the MoM page: pick which meeting (one PDF per meeting, for sharing)
+function openMomPdfPicker(){
+  if(!momCache.length) return alert('There are no meetings in this month to download.');
+  if(momCache.length===1) return downloadMomPdf(momCache[0].id, null);
+  let ov=document.getElementById('mom-pdf-picker'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='mom-pdf-picker';
+  ov.innerHTML=`<div class="mpp-box"><div class="mpp-title"><i class="ti ti-file-type-pdf"></i> Download MoM as PDF</div><div class="mpp-sub">Choose the meeting to share</div>
+    ${momCache.map((m,i)=>`<button type="button" onclick="document.getElementById('mom-pdf-picker').remove();downloadMomPdf('${m.id}',null)"><span class="mom-week">Week ${i+1}</span> ${momEsc(momFmtDate(m.meeting_date))} <small>${momEsc(m.title||'')}</small></button>`).join('')}
+    <button type="button" class="mpp-cancel" onclick="document.getElementById('mom-pdf-picker').remove()">Cancel</button></div>`;
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+
 let _momJsZipPromise=null;
 function momLoadJsZip(){
   if(window.JSZip) return Promise.resolve(window.JSZip);
@@ -20292,7 +20317,7 @@ function momLoadJsZip(){
 async function exportMomMonth(){
   const month=momMonthValue();
   if(!momCache.length) return alert('There are no meetings in this month to download.');
-  const btn=document.getElementById('mom-export-btn'); const old=btn.innerHTML; btn.disabled=true; btn.innerHTML='<i class="ti ti-loader-2"></i> Preparing...';
+  const btn=document.getElementById('mom-export-btn'); const old=btn?btn.innerHTML:''; if(btn){btn.disabled=true; btn.innerHTML='<i class="ti ti-loader-2"></i> Preparing...';}
   try{
     const JSZipLib=await momLoadJsZip();
     const base='assets/mom/';
@@ -20309,7 +20334,7 @@ async function exportMomMonth(){
     const mon=new Date(y,mo-1,1).toLocaleDateString('en-GB',{month:'short'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`MoM_${mon}_${y}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch(e){ console.error(e); alert('Could not create the MoM Excel file: '+(e.message||e)); }
-  finally{ btn.disabled=false; btn.innerHTML=old; }
+  finally{ if(btn){btn.disabled=false; btn.innerHTML=old;} }
 }
 
 </script>
