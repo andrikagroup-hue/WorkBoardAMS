@@ -4607,6 +4607,15 @@ document.addEventListener('click', function (e) {
 #mom-pdf-picker button .mom-week{margin:0}
 #mom-pdf-picker .mpp-cancel{justify-content:center;font-weight:600;color:var(--text2);margin:4px 0 0}
 </style>
+<style id="vf-style">
+.vf-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vf-more{margin-top:10px}
+.vf-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#28716E}
+.vf-more>summary::-webkit-details-marker{display:none}
+.vf-more>summary small{font-weight:500;color:var(--text3)}
+.vf-more[open]>summary i{transform:rotate(45deg)}
+@media (max-width:560px){.vf-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="auth-pending">
 
@@ -6953,50 +6962,54 @@ ON CONFLICT DO NOTHING;</code>
           <!-- Add/edit password form -->
           <div id="pass-form" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:14px">
             <div style="font-size:12.5px;font-weight:600;margin-bottom:10px" id="pass-form-title">➕ Add New Password</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="vf-grid">
               <div>
                 <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Account Name *</label>
-                <input type="text" id="vf-accountname" class="form-input" placeholder="e.g. Office Email" style="font-size:12px;width:100%">
+                <input type="text" id="vf-accountname" class="form-input" style="font-size:12px;width:100%" placeholder="e.g. KADIN, Office Email">
               </div>
               <div>
                 <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Category</label>
-                <input type="text" id="vf-category" class="form-input" list="vf-category-list" placeholder="e.g. Email, Bank Account..." style="font-size:12px;width:100%">
+                <input type="text" id="vf-category" class="form-input" style="font-size:12px;width:100%" list="vf-category-list" placeholder="Pick or type">
                 <datalist id="vf-category-list">
-                  <option value="Email"><option value="Social Media"><option value="Bank Account">
-                  <option value="Website"><option value="Device"><option value="Hosting">
-                  <option value="CMS / Admin Panel"><option value="Tools / SaaS"><option value="Government">
-                  <option value="API Key"><option value="Other">
+                  <option value="Email"><option value="Email Official"><option value="Bank Account">
+                  <option value="Administrasi"><option value="Device"><option value="Government">
+                  <option value="CMS / Admin Panel"><option value="Tools / SaaS"><option value="API Key"><option value="Other">
                 </datalist>
               </div>
               <div>
-                <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Company</label>
-                <input type="text" id="vf-company" class="form-input" placeholder="e.g. Google, BCA..." style="font-size:12px;width:100%">
+                <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Username / Email</label>
+                <input type="text" id="vf-username" class="form-input" style="font-size:12px;width:100%" placeholder="Login name or email">
               </div>
               <div>
                 <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Link</label>
-                <input type="text" id="vf-link" class="form-input" placeholder="e.g. www.gmail.com" style="font-size:12px;width:100%">
-              </div>
-              <div>
-                <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Username</label>
-                <input type="text" id="vf-username" class="form-input" placeholder="e.g. andri@andrikagroup.com" style="font-size:12px;width:100%">
-              </div>
-              <div>
-                <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Email</label>
-                <input type="text" id="vf-email" class="form-input" placeholder="e.g. andri@gmail.com" style="font-size:12px;width:100%">
+                <input type="text" id="vf-link" class="form-input" style="font-size:12px;width:100%" placeholder="e.g. anggota.kadin.id/login">
               </div>
               <div style="grid-column:1/-1">
                 <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Password *</label>
                 <div style="display:flex;gap:4px">
-                  <input type="password" id="vf-password" class="form-input" placeholder="Enter password..." style="font-size:12px;width:100%">
+                  <input type="password" id="vf-password" class="form-input" style="font-size:12px;width:100%" placeholder="Enter password...">
                   <button type="button" class="btn-sm" onclick="togglePassFormMask()" title="Show/hide" id="pass-nilai-eye"><i class="ti ti-eye"></i></button>
                   <button type="button" class="btn-sm" onclick="generatePasswordIntoField()" title="Generate random password"><i class="ti ti-dice-5"></i></button>
                 </div>
               </div>
-              <div style="grid-column:1/-1">
-                <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Notes</label>
-                <input type="text" id="vf-notes" class="form-input" placeholder="Additional notes..." style="font-size:12px;width:100%">
-              </div>
             </div>
+            <details class="vf-more" id="vf-more">
+              <summary><i class="ti ti-plus"></i> More details <small>(company, backup email, notes — optional)</small></summary>
+              <div class="vf-grid" style="margin-top:8px">
+                <div>
+                  <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Company</label>
+                  <input type="text" id="vf-company" class="form-input" style="font-size:12px;width:100%" placeholder="e.g. Google, BCA">
+                </div>
+                <div>
+                  <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Backup Email</label>
+                  <input type="text" id="vf-email" class="form-input" style="font-size:12px;width:100%" placeholder="Recovery email, if any">
+                </div>
+                <div style="grid-column:1/-1">
+                  <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Notes</label>
+                  <input type="text" id="vf-notes" class="form-input" style="font-size:12px;width:100%" placeholder="Additional notes...">
+                </div>
+              </div>
+            </details>
             <input type="hidden" id="vf-editing-id">
             <div style="display:flex;gap:8px;margin-top:10px">
               <button class="btn-sm btn-primary" onclick="savePass()"><i class="ti ti-device-floppy"></i> Save</button>
@@ -19112,13 +19125,21 @@ function openPassForm(id) {
     document.getElementById('vf-password').value = item.password || '';
     document.getElementById('vf-notes').value = item.notes || '';
     document.getElementById('vf-editing-id').value = id;
+    document.getElementById('vf-more').open = !!(item.company || item.email || item.notes);
   } else {
     titleEl.textContent = '➕ Add New Password';
     ['vf-accountname','vf-category','vf-company','vf-link','vf-username','vf-email','vf-password','vf-notes'].forEach(fid => {
       document.getElementById(fid).value = '';
     });
     document.getElementById('vf-editing-id').value = '';
+    document.getElementById('vf-more').open = false;
   }
+  // Category suggestions = your existing categories + common ones
+  const dl = document.getElementById('vf-category-list');
+  if (dl) { const base = ['Email','Email Official','Bank Account','Administrasi','Device','Government','CMS / Admin Panel','Tools / SaaS','API Key','Other'];
+    const cats = [...new Set([...(passVaultCache||[]).map(p => p.category).filter(Boolean), ...base])].sort((a,b)=>a.localeCompare(b));
+    dl.innerHTML = cats.map(c => `<option value="${escHtml(c)}">`).join(''); }
+  setTimeout(() => document.getElementById('vf-accountname')?.focus(), 150);
 }
 
 function closePassForm() {
