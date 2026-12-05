@@ -4718,6 +4718,7 @@ document.addEventListener('click', function (e) {
 .mom-card-title{font-size:16px;font-weight:800;color:var(--text1)}
 .mom-card-meta{font-size:12px;color:var(--text2);margin-top:3px}
 .mom-card-actions{display:flex;gap:6px;flex:0 0 auto}
+.mom-wa-btn{background:#25D366!important;border-color:#25D366!important;color:#fff!important;font-weight:700}
 .mom-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
 .mom-table th{background:#DCE6F2;color:#1F2F3F;font-size:10px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:7px 8px;border:1px solid #9FB3C8}
 .mom-table td{padding:7px 8px;border:1px solid #C9D3DD;vertical-align:top}
@@ -20487,6 +20488,7 @@ async function renderMom(){
     return `<div class="mom-sheet-wrap">
       <div class="mom-sheet-bar"><span class="mom-week">Week ${i+1}</span>
         <div class="mom-card-actions">
+        <button class="btn-sm mom-wa-btn" type="button" onclick="downloadMomPdf('${m.id}',this,'share')" title="Share PDF to WhatsApp"><i class="ti ti-brand-whatsapp"></i> Share</button>
         ${canManage?`<button class="btn-sm" type="button" onclick="openMomForm('${m.id}')"><i class="ti ti-pencil"></i> Edit</button><button class="btn-sm" type="button" style="color:#B42318" onclick="deleteMom('${m.id}')"><i class="ti ti-trash"></i> Delete</button>`:''}</div></div>
       <div class="mom-paper" data-mom-id="${m.id}">
         <div class="mp-head"><div><div class="mp-label-title">Meeting Title:</div><div class="mp-title">${momEsc(m.title||'')}</div></div><img class="mp-logo" src="assets/mom/logo.png" alt="AMS"></div>
@@ -20566,7 +20568,7 @@ async function deleteMom(id){
 
 
 // Download one MoM as an A4 PDF (same look as the template) — for sharing right after the meeting
-async function downloadMomPdf(id, btn){
+async function downloadMomPdf(id, btn, mode){
   const src=document.querySelector(`.mom-paper[data-mom-id="${id}"]`);
   const m=momCache.find(x=>String(x.id)===String(id));
   if(!src||!m) return alert('MoM not found. Please reload the page.');
@@ -20590,11 +20592,40 @@ async function downloadMomPdf(id, btn){
         if(!first) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,c.height*pw/c.width); y+=pagePx; first=false; }
     }
     const d=String(m.meeting_date||'').split('-'); const tag=d.length===3?`${d[2]}${d[1]}${d[0].slice(2)}`:'';
-    pdf.save(`MoM_${tag}.pdf`);
+    const fname=`MoM_${tag}.pdf`;
+    if(mode==='share'){
+      const file=new File([pdf.output('blob')], fname, {type:'application/pdf'});
+      await momShareFile(file, m);
+    } else pdf.save(fname);
   }catch(e){ console.error(e); alert('Could not create the PDF: '+(e.message||e)); }
   finally{ host.remove(); if(btn){btn.disabled=false;btn.innerHTML=old;} }
 }
 
+
+// Share the MoM PDF straight to WhatsApp (or any app) via the device share sheet.
+async function momShareFile(file, m){
+  const title=`MoM ${momFmtDate(m.meeting_date)}${m.title?' — '+m.title:''}`;
+  const data={files:[file], title, text:title};
+  const canShare=navigator.canShare && navigator.canShare({files:[file]});
+  if(!canShare){
+    // Browser can't share files: download it and open WhatsApp so the file can be attached.
+    const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=file.name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+    alert('This browser cannot send files directly. The PDF has been downloaded — WhatsApp will open now, attach the file there.');
+    window.open('https://web.whatsapp.com/','_blank');
+    return;
+  }
+  try { await navigator.share(data); }
+  catch(e){
+    if(e && e.name==='AbortError') return; // user closed the share sheet
+    // Making the PDF took a while, so the browser may want a fresh tap before sharing.
+    let ov=document.getElementById('mom-share-ready'); if(ov) ov.remove();
+    ov=document.createElement('div'); ov.id='mom-pdf-picker'; ov.className='mom-share-ready';
+    ov.innerHTML=`<div class="mpp-box"><div class="mpp-title"><i class="ti ti-brand-whatsapp"></i> PDF is ready</div><div class="mpp-sub">${momEsc(file.name)}</div><button type="button" id="mom-share-now"><i class="ti ti-share"></i> Share now</button><button type="button" class="mpp-cancel">Cancel</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('.mpp-cancel').onclick=()=>ov.remove();
+    ov.querySelector('#mom-share-now').onclick=async()=>{ ov.remove(); try{ await navigator.share(data); }catch(err){ if(err.name!=='AbortError') alert('Could not share: '+(err.message||err)); } };
+  }
+}
 
 // Export ▸ PDF on the MoM page: pick which meeting (one PDF per meeting, for sharing)
 function openMomPdfPicker(){
