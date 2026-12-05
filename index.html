@@ -3860,7 +3860,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .sched-row:hover .sched-actions, .sched-row:focus-within .sched-actions { display:flex; }
 .sched-actions button { border:none; background:none; color:var(--text3,#8A9592); cursor:pointer; padding:4px 5px; border-radius:6px; font-size:15px; }
 .sched-actions button:hover { background:#fff; color:var(--text1,#1F2A28); }
-@media (hover:none){ .sched-row:active .sched-actions { display:flex; } }
+.sched-row.open .sched-actions { display:flex; }
 @media (hover:none){ #panel-schedule .sched-quick { border:1px dashed var(--border) !important; background:transparent !important; } }
 .sched-quick { width:100%; box-sizing:border-box; border:1px dashed transparent; background:transparent; border-radius:8px; padding:7px 9px; font-size:12.5px; color:var(--text); outline:none; }
 .time-event:hover .sched-quick, .sched-quick:focus { border-color:var(--border); background:#fff; }
@@ -9472,7 +9472,7 @@ function displaySchedule(data) {
       const mine = String(e.created_by || '') === String(getUser() || '');
       html += `<div class="sched-row${completed ? ' is-done' : ''}" data-id="${escAttr(e.id)}">
         ${canModify && !completed ? `<button class="sched-check" onclick="scheduleDone('${e.id}')" title="Mark done" aria-label="Mark done"></button>` : `<span class="sched-check${completed ? ' checked' : ''}">${completed ? '<i class="ti ti-check"></i>' : ''}</span>`}
-        <div class="sched-text">
+        <div class="sched-text" onclick="document.querySelectorAll('.sched-row.open').forEach(r=>{if(r!==this.parentElement)r.classList.remove('open')});this.parentElement.classList.toggle('open')">
           <span class="sched-title">${exactTime}${escHtml(e.title || '')}</span>
           ${waiting ? '<span class="sched-tag wait">Waiting</span>' : ''}
           ${e.location ? `<span class="sched-sub"><i class="ti ti-map-pin"></i> ${escHtml(e.location)}</span>` : ''}
