@@ -3961,6 +3961,10 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-chat .chat-compose textarea { background:#fff; border-radius:15px; }
 #panel-chat .chat-bubble { border-radius:16px; box-shadow:0 5px 12px rgba(45,58,54,.045); }
 
+.today-mini-status.push { display:flex; align-items:center; gap:10px; }
+.today-mini-btn { flex:none; border:none; background:#1F4443; color:#fff; font-weight:700; font-size:13px; padding:8px 14px; border-radius:10px; cursor:pointer; }
+.today-mini-btn.ghost { background:transparent; color:var(--text3); border:1px solid var(--border); font-weight:600; }
+
 /* ---------- Help / FAQ ---------- */
 .faq-guide { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:22px; }
 .faq-guide-title { font-size:16px; font-weight:800; margin-bottom:12px; color:var(--text1,var(--text)); }
@@ -5336,6 +5340,7 @@ document.addEventListener('click', function (e) {
           <div class="today-mini-status attendance" id="today-attendance-card">
             <div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">Loading...</div></div>
           </div>
+          <div class="today-mini-status push" id="today-push-card" style="display:none"></div>
           <div class="today-mini-status alarm" id="today-alarm-card">
             <div class="today-mini-main"><div class="today-mini-label">Work Rhythm</div><div class="today-mini-value">Loading Work Alarm...</div></div>
           </div>
@@ -7658,8 +7663,11 @@ async function initializeWorkBoardAfterAuth() {
 
   applyAdminVisibility();
   // Owner (Ratu) and Staff start at Today. Management starts at Management Report.
-  if (getRole() === 'management') await switchPanel('result', document.getElementById('nsub-result'));
+  const _deep = wbReadDeepLink();
+  if (_deep) await wbOpenDeepLink(_deep);
+  else if (getRole() === 'management') await switchPanel('result', document.getElementById('nsub-result'));
   else await switchPanel('focus', document.getElementById('nsub-focus'));
+  wbRefreshPushCard();
 
   // Recurring Task automation is intentionally paused for the AMS intranet rollout.
   // Keep historical templates and occurrences untouched; do not create or update records here.
@@ -12158,6 +12166,97 @@ async function attendancePhotoToDataUrl(src) {
     const blob = await fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); });
     return await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); });
   } catch (e) { return null; }
+}
+
+// ── Push notifications (To Do + Work Talk) ─────────────────────────
+const WB_PUSH_FN = SUPABASE_URL + '/functions/v1/push-notify';
+function wbPushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function wbB64ToUint8(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+async function wbPushPublicKey() {
+  try { const c = localStorage.getItem('wb_push_pk'); if (c) return c; } catch (e) {}
+  const r = await fetch(WB_PUSH_FN, { headers: { Authorization: 'Bearer ' + SUPABASE_ANON_KEY, apikey: SUPABASE_ANON_KEY } });
+  const { publicKey } = await r.json();
+  try { localStorage.setItem('wb_push_pk', publicKey); } catch (e) {}
+  return publicKey;
+}
+async function wbCurrentPushSub() {
+  if (!wbPushSupported()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function wbSavePushSub(sub) {
+  const j = sub.toJSON();
+  const { error } = await sb.rpc('workboard_save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
+  if (error) throw error;
+}
+async function wbEnablePush() {
+  if (!wbPushSupported()) {
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    return alert(ios ? 'On iPhone, first add WorkBoard to the Home Screen (Safari → Share → Add to Home Screen), open it from the icon, then turn on notifications.' : 'This browser does not support notifications. Please use Chrome or Edge.');
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { wbRefreshPushCard(); return alert('Notifications are blocked. Allow notifications for this site in the browser settings, then try again.'); }
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wbB64ToUint8(await wbPushPublicKey()) });
+    await wbSavePushSub(sub);
+    try { localStorage.setItem('wb_push_on', '1'); } catch (e) {}
+    reg.showNotification('🔔 Notifications are on', { body: 'You will get To Do and Work Talk alerts on this device.', icon: 'icon-192.png', tag: 'wb-push-on' });
+  } catch (e) {
+    alert('Could not turn on notifications: ' + (e.message || e));
+  }
+  wbRefreshPushCard();
+}
+async function wbDisablePush() {
+  try {
+    const sub = await wbCurrentPushSub();
+    if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    localStorage.removeItem('wb_push_on');
+  } catch (e) {}
+  wbRefreshPushCard();
+}
+async function wbRefreshPushCard() {
+  const card = document.getElementById('today-push-card'); if (!card) return;
+  if (!wbPushSupported() && !/iphone|ipad|ipod/i.test(navigator.userAgent)) { card.style.display = 'none'; return; }
+  let on = false;
+  try { on = !!(await wbCurrentPushSub()) && Notification.permission === 'granted'; } catch (e) {}
+  // Keep the server copy fresh (name changes, re-installs)
+  if (on) { try { await wbSavePushSub(await wbCurrentPushSub()); } catch (e) {} }
+  card.style.display = '';
+  card.innerHTML = on
+    ? `<div class="today-mini-main"><div class="today-mini-label">Notifications</div><div class="today-mini-value">🔔 On for this device</div><div class="today-mini-sub">To Do &amp; Work Talk alerts</div></div><button class="today-mini-btn ghost" onclick="wbDisablePush()">Turn off</button>`
+    : `<div class="today-mini-main"><div class="today-mini-label">Notifications</div><div class="today-mini-value">🔕 Off</div><div class="today-mini-sub">Get To Do &amp; Work Talk alerts even when WorkBoard is closed</div></div><button class="today-mini-btn" onclick="wbEnablePush()">Turn on</button>`;
+}
+function wbReadDeepLink() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const panel = q.get('panel');
+    if (!panel) return null;
+    return { panel, channel: q.get('channel') };
+  } catch (e) { return null; }
+}
+async function wbOpenDeepLink(link) {
+  if (!link || !link.panel) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (link.panel === 'todo') return switchPanel('todo', document.getElementById('nsub-todo'));
+  if (link.panel === 'chat') {
+    await switchPanel('chat', document.getElementById('nsub-chat'));
+    if (link.channel && typeof openChatChannel === 'function') { try { await openChatChannel(link.channel, true); } catch (e) {} }
+  }
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev.data || {};
+    if (d.type === 'WB_OPEN' && d.url) {
+      try { const u = new URL(d.url, location.origin); wbOpenDeepLink({ panel: u.searchParams.get('panel'), channel: u.searchParams.get('channel') }); } catch (e) {}
+    }
+  });
 }
 
 async function renderTodayAttendanceSummary(){
@@ -19977,8 +20076,9 @@ async function checkNewChatMessages() {
 
     const preview = chatMessagePreviewText(latest, 80);
 
-    // Browser notification
-    if ('Notification' in window && Notification.permission === 'granted') {
+    // Browser notification (skipped when push is on — the push already shows one)
+    let _pushOn = false; try { _pushOn = localStorage.getItem('wb_push_on') === '1'; } catch (e) {}
+    if (!_pushOn && 'Notification' in window && Notification.permission === 'granted') {
       const n = new Notification('💬 WorkBoard — New Message', {
         body: latest.sender + ': ' + preview,
         icon: 'apple-touch-icon.png',

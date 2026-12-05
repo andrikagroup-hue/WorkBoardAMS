@@ -41,21 +41,35 @@ self.addEventListener('message', (event) => {
   );
 });
 
-// Saat notifikasi diklik → buka/fokus tab WorkBoard
+// ── Push from server (To Do assigned / Work Talk message) ──
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'WorkBoard', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(
+    self.registration.showNotification(d.title || 'WorkBoard', {
+      body: d.body || '',
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      tag: d.tag || 'wb-push',
+      renotify: true,
+      data: { url: d.url || '/' },
+    })
+  );
+});
+
+// Notification click → focus WorkBoard (or open it) at the right page
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.registration.scope).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Kalau tab WB sudah buka, fokus ke sana
       for (const client of clientList) {
         if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          client.postMessage({ type: 'WB_OPEN', url: target });
           return client.focus();
         }
       }
-      // Kalau belum buka, buka tab baru
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(self.registration.scope);
-      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
     })
   );
 });
