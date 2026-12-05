@@ -3846,7 +3846,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-schedule .time-label { font-size:15px; font-weight:700; display:flex; align-items:flex-start; justify-content:center; padding-top:12px; }
 #panel-schedule .time-event { min-height:44px; }
 #panel-schedule .time-event { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:2px !important; background:#fff !important; }
-.sched-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; font-size:14.5px; color:var(--text1,#1F2A28); }
+.sched-row { position:relative; display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; font-size:14.5px; color:var(--text1,#1F2A28); }
 .sched-row:hover { background:var(--bg2,#F6F4EF); }
 .sched-check { width:18px; height:18px; flex:none; border:1.5px solid #9AA8A4; border-radius:50%; background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
 .sched-check:hover { border-color:#1F7A4D; background:#E6F4EA; }
@@ -3856,11 +3856,12 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .sched-row.is-done .sched-title { text-decoration:line-through; color:var(--text3,#8A9592); }
 .sched-sub { font-size:12px; color:var(--text3,#8A9592); }
 .sched-tag.wait { font-size:11px; font-weight:700; color:#92400E; background:#FEF3C7; border-radius:999px; padding:1px 8px; }
-.sched-actions { display:flex; gap:2px; opacity:0; transition:opacity .15s; flex:none; }
-.sched-row:hover .sched-actions, .sched-row:focus-within .sched-actions { opacity:1; }
+.sched-actions { position:absolute; right:4px; top:50%; transform:translateY(-50%); display:none; gap:2px; background:var(--bg2,#F6F4EF); border-radius:8px; padding:1px; }
+.sched-row:hover .sched-actions, .sched-row:focus-within .sched-actions { display:flex; }
 .sched-actions button { border:none; background:none; color:var(--text3,#8A9592); cursor:pointer; padding:4px 5px; border-radius:6px; font-size:15px; }
 .sched-actions button:hover { background:#fff; color:var(--text1,#1F2A28); }
-@media (hover:none){ .sched-actions { opacity:.7; } }
+@media (hover:none){ .sched-row:active .sched-actions { display:flex; } }
+@media (hover:none){ #panel-schedule .sched-quick { border:1px dashed var(--border) !important; background:transparent !important; } }
 .sched-quick { width:100%; box-sizing:border-box; border:1px dashed transparent; background:transparent; border-radius:8px; padding:7px 9px; font-size:12.5px; color:var(--text); outline:none; }
 .time-event:hover .sched-quick, .sched-quick:focus { border-color:var(--border); background:#fff; }
 .sched-quick::placeholder { color:transparent; }
