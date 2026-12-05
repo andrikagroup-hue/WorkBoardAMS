@@ -9,7 +9,7 @@
 // ============================================================
 const SB_URL   = 'https://xcmpsmydlgtvegqtokez.supabase.co';
 const SB_ANON  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjbXBzbXlkbGd0dmVncXRva2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4NTI1NjAsImV4cCI6MjA5NzQyODU2MH0.opac4K11jP9O85PqsZV5BWD08oaaZ2OehQrvp2R_wsY';
-const ALLOWED_ORIGINS = ['https://andrikagroup-hue.github.io'];
+const ALLOWED_ORIGINS = ['https://andrikagroup-hue.github.io', 'https://wb.ptams.id'];
 const MAX_BYTES = 1500000; // maks 1,5 MB per foto
 $BASE_DIR = __DIR__ . '/fotos';
 $BASE_URL = 'https://wp.ptams.id/wb-foto/fotos';
