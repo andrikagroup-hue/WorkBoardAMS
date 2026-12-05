@@ -3845,6 +3845,22 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 #panel-schedule .time-event { background:rgba(255,255,255,.56); }
 #panel-schedule .time-label { font-size:15px; font-weight:700; display:flex; align-items:flex-start; justify-content:center; padding-top:12px; }
 #panel-schedule .time-event { min-height:44px; }
+#panel-schedule .time-event { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:2px !important; background:#fff !important; }
+.sched-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; font-size:14.5px; color:var(--text1,#1F2A28); }
+.sched-row:hover { background:var(--bg2,#F6F4EF); }
+.sched-check { width:18px; height:18px; flex:none; border:1.5px solid #9AA8A4; border-radius:50%; background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+.sched-check:hover { border-color:#1F7A4D; background:#E6F4EA; }
+.sched-check.checked { background:#1F7A4D; border-color:#1F7A4D; color:#fff; font-size:11px; cursor:default; }
+.sched-text { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.sched-title { font-weight:500; word-break:break-word; }
+.sched-row.is-done .sched-title { text-decoration:line-through; color:var(--text3,#8A9592); }
+.sched-sub { font-size:12px; color:var(--text3,#8A9592); }
+.sched-tag.wait { font-size:11px; font-weight:700; color:#92400E; background:#FEF3C7; border-radius:999px; padding:1px 8px; }
+.sched-actions { display:flex; gap:2px; opacity:0; transition:opacity .15s; flex:none; }
+.sched-row:hover .sched-actions, .sched-row:focus-within .sched-actions { opacity:1; }
+.sched-actions button { border:none; background:none; color:var(--text3,#8A9592); cursor:pointer; padding:4px 5px; border-radius:6px; font-size:15px; }
+.sched-actions button:hover { background:#fff; color:var(--text1,#1F2A28); }
+@media (hover:none){ .sched-actions { opacity:.7; } }
 .sched-quick { width:100%; box-sizing:border-box; border:1px dashed transparent; background:transparent; border-radius:8px; padding:7px 9px; font-size:12.5px; color:var(--text); outline:none; }
 .time-event:hover .sched-quick, .sched-quick:focus { border-color:var(--border); background:#fff; }
 .sched-quick::placeholder { color:transparent; }
@@ -9451,21 +9467,22 @@ function displaySchedule(data) {
       const canModify = canModifySharedRow(e);
       const safeCategory = ['blue','amber','purple','red','green'].includes(e.category) ? e.category : 'blue';
       const exactTime = e.time_start && e.time_start.substring(3,5) !== '00' ? `<span class="ev-time">${escHtml(e.time_start.substring(0,5))}</span> ` : '';
-      html += `<div class="event-card ev-${safeCategory}" data-id="${escAttr(e.id)}">
-        <div class="ev-title"><span>${exactTime}${escHtml(e.title || '')}</span>
-          ${canModify ? `<span>
-            <button class="ev-del" onclick="editSchedule('${e.id}')" aria-label="Edit" title="Edit"><i class="ti ti-pencil" aria-hidden="true"></i></button>
-            <button class="ev-del" onclick="delSchedule('${e.id}')" aria-label="Delete"><i class="ti ti-x" aria-hidden="true"></i></button>
-          </span>` : ''}
+      const waiting = e.category === 'amber';
+      const mine = String(e.created_by || '') === String(getUser() || '');
+      html += `<div class="sched-row${completed ? ' is-done' : ''}" data-id="${escAttr(e.id)}">
+        ${canModify && !completed ? `<button class="sched-check" onclick="scheduleDone('${e.id}')" title="Mark done" aria-label="Mark done"></button>` : `<span class="sched-check${completed ? ' checked' : ''}">${completed ? '<i class="ti ti-check"></i>' : ''}</span>`}
+        <div class="sched-text">
+          <span class="sched-title">${exactTime}${escHtml(e.title || '')}</span>
+          ${waiting ? '<span class="sched-tag wait">Waiting</span>' : ''}
+          ${e.location ? `<span class="sched-sub"><i class="ti ti-map-pin"></i> ${escHtml(e.location)}</span>` : ''}
+          ${!mine ? `<span class="sched-sub">${e.is_private ? '🔒 ' : ''}${escHtml(e.created_by || '-')}</span>` : (e.is_private ? '<span class="sched-sub">🔒</span>' : '')}
         </div>
-        ${e.location ? `<div class="ev-meta"><i class="ti ti-map-pin" aria-hidden="true"></i> ${escHtml(e.location)}</div>` : ''}
-        <div class="ev-meta">${e.is_private ? '🔒 ' : ''}<i class="ti ti-user" aria-hidden="true"></i> ${escHtml(e.created_by || '-')}</div>
-        ${completed ? '<div class="schedule-complete-pill"><i class="ti ti-check"></i> Completed</div>' : canModify ? `
-          <div class="schedule-event-actions">
-            <button class="focus-mini-btn today-action-done" onclick="scheduleDone('${e.id}')">Done</button>
-            <button class="focus-mini-btn today-action-wait" onclick="scheduleWaiting('${e.id}')">Waiting</button>
-            <button class="focus-mini-btn today-action-tomorrow" onclick="scheduleTomorrow('${e.id}')">Tomorrow</button>
-          </div>` : '<div class="ev-meta"><i class="ti ti-lock"></i> Read only</div>'}
+        ${canModify ? `<div class="sched-actions">
+          ${!completed && !waiting ? `<button onclick="scheduleWaiting('${e.id}')" title="Waiting"><i class="ti ti-hourglass"></i></button>` : ''}
+          ${!completed ? `<button onclick="scheduleTomorrow('${e.id}')" title="Move to tomorrow"><i class="ti ti-arrow-forward-up"></i></button>` : ''}
+          <button onclick="editSchedule('${e.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
+          <button onclick="delSchedule('${e.id}')" title="Delete"><i class="ti ti-x"></i></button>
+        </div>` : ''}
       </div>`;
     });
     html += `<input class="sched-quick" data-hour="${h}" placeholder="${evs.length ? '+ add another…' : 'Type here, press Enter'}" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddSchedule(this);}" />`;
