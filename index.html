@@ -3855,6 +3855,7 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .sched-title { font-weight:500; word-break:break-word; }
 .sched-row.is-done .sched-title { text-decoration:line-through; color:var(--text3,#8A9592); }
 .sched-sub { font-size:12px; color:var(--text3,#8A9592); }
+.sched-tag.carry { font-size:11px; font-weight:700; color:#5B4B8A; background:#EEEAF8; border-radius:999px; padding:1px 8px; white-space:nowrap; }
 .sched-tag.wait { font-size:11px; font-weight:700; color:#92400E; background:#FEF3C7; border-radius:999px; padding:1px 8px; }
 .sched-actions { position:absolute; right:4px; top:50%; transform:translateY(-50%); display:none; gap:2px; background:var(--bg2,#F6F4EF); border-radius:8px; padding:1px; }
 .sched-row:hover .sched-actions, .sched-row:focus-within .sched-actions { display:flex; }
@@ -7664,6 +7665,8 @@ async function initializeWorkBoardAfterAuth() {
 
   applyAdminVisibility();
   // Owner (Ratu) and Staff start at Today. Management starts at Management Report.
+  // Move unfinished schedule items from past days to today (WIB); finished ones are cleared.
+  await wbRolloverSchedule();
   const _deep = wbReadDeepLink();
   if (_deep) await wbOpenDeepLink(_deep);
   else if (getRole() === 'management') await switchPanel('result', document.getElementById('nsub-result'));
@@ -9484,6 +9487,7 @@ function displaySchedule(data) {
         <div class="sched-text" onclick="document.querySelectorAll('.sched-row.open').forEach(r=>{if(r!==this.parentElement)r.classList.remove('open')});this.parentElement.classList.toggle('open')">
           <span class="sched-title">${exactTime}${escHtml(e.title || '')}</span>
           ${waiting ? '<span class="sched-tag wait">Waiting</span>' : ''}
+          ${e.carried_from && !completed ? `<span class="sched-tag carry" title="Not finished on ${escAttr(e.carried_from)} — moved to today automatically">Carried over from ${escHtml(new Date(e.carried_from + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</span>` : ''}
           ${e.location ? `<span class="sched-sub"><i class="ti ti-map-pin"></i> ${escHtml(e.location)}</span>` : ''}
           ${!mine ? `<span class="sched-sub">${e.is_private ? '🔒 ' : ''}${escHtml(e.created_by || '-')}</span>` : (e.is_private ? '<span class="sched-sub">🔒</span>' : '')}
         </div>
@@ -12167,6 +12171,11 @@ async function attendancePhotoToDataUrl(src) {
     const blob = await fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); });
     return await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); });
   } catch (e) { return null; }
+}
+
+// ── Daily Schedule rollover (runs every time WorkBoard opens; also nightly via pg_cron 00:05 WIB) ──
+async function wbRolloverSchedule() {
+  try { await withTimeout(sb.rpc('workboard_rollover_schedule')); } catch (e) { console.warn('Schedule rollover skipped:', e?.message || e); }
 }
 
 // ── Push notifications (To Do + Work Talk) ─────────────────────────
