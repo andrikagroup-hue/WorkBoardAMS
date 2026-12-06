@@ -3855,6 +3855,17 @@ input::placeholder, textarea::placeholder { color:#AAA298; }
 .sched-title { font-weight:500; word-break:break-word; }
 .sched-row.is-done .sched-title { text-decoration:line-through; color:var(--text3,#8A9592); }
 .sched-sub { font-size:12px; color:var(--text3,#8A9592); }
+.sched-daynum.is-off, .sched-week-daynum.is-off { color:#DC2626 !important; }
+.sched-holiday { margin-top:6px; font-size:12px; font-weight:700; color:#DC2626; text-align:center; line-height:1.35; }
+.sched-holiday-line { color:#DC2626; font-weight:700; }
+.sched-marker-line { color:#C2410C; font-weight:700; }
+.sched-daynum.is-marker, .sched-week-daynum.is-marker { color:#EA580C !important; }
+.sched-holiday .mk { color:#C2410C; }
+.sched-holiday-sub { font-size:11px; font-weight:500; color:var(--text3); margin-top:2px; }
+.sched-holiday-btn { margin-top:8px; font-size:11.5px; font-weight:600; border:1px solid var(--border); background:var(--surface); color:var(--text2); border-radius:8px; padding:5px 10px; cursor:pointer; }
+.absen-offday { background:#FDECEC; color:#B42318; border-radius:10px; padding:10px 12px; font-size:13.5px; font-weight:600; margin-bottom:10px; }
+.absen-big-btn.optional { background:#64748B; }
+.adc-day.is-off .adc-lbl { color:#DC2626; font-weight:700; }
 .sched-tag.carry { font-size:11px; font-weight:700; color:#5B4B8A; background:#EEEAF8; border-radius:999px; padding:1px 8px; white-space:nowrap; }
 .sched-tag.wait { font-size:11px; font-weight:700; color:#92400E; background:#FEF3C7; border-radius:999px; padding:1px 8px; }
 .sched-actions { position:absolute; right:4px; top:50%; transform:translateY(-50%); display:none; gap:2px; background:var(--bg2,#F6F4EF); border-radius:8px; padding:1px; }
@@ -5382,6 +5393,7 @@ document.addEventListener('click', function (e) {
               <div class="sched-daynum" id="sched-daynum">–</div>
               <div class="sched-dayname" id="sched-dayname">–</div>
               <div class="sched-daymonth" id="sched-daymonth">–</div>
+              <div class="sched-holiday" id="sched-holiday" style="display:none"></div>
             </div>
             <div class="sched-side-card">
               <div class="sched-side-header"><i class="ti ti-calendar"></i> View Schedule</div>
@@ -7666,7 +7678,7 @@ async function initializeWorkBoardAfterAuth() {
   applyAdminVisibility();
   // Owner (Ratu) and Staff start at Today. Management starts at Management Report.
   // Move unfinished schedule items from past days to today (WIB); finished ones are cleared.
-  await wbRolloverSchedule();
+  await Promise.all([wbRolloverSchedule(), wbLoadHolidays()]);
   const _deep = wbReadDeepLink();
   if (_deep) await wbOpenDeepLink(_deep);
   else if (getRole() === 'management') await switchPanel('result', document.getElementById('nsub-result'));
@@ -9431,6 +9443,23 @@ function _updateScheduleHeader() {
   if (dayNumEl) dayNumEl.textContent = valid ? d.getDate() : '–';
   if (dayNameEl) dayNameEl.textContent = valid ? d.toLocaleDateString('en-US', { weekday: 'long' }) : '–';
   if (dayMonthEl) dayMonthEl.textContent = valid ? d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '–';
+  const off = valid ? wbOffDay(dStr) : null;
+  const hol = valid ? wbHolidayInfo(dStr) : null;
+  const holEl = document.getElementById('sched-holiday');
+  if (dayNumEl) { dayNumEl.classList.toggle('is-off', !!off); dayNumEl.classList.toggle('is-marker', !off && !!hol); }
+  if (holEl) {
+    let html = '';
+    if (hol) {
+      const label = hol.kind === 'cuti' ? 'Collective leave' : 'Public holiday';
+      html = off ? `🔴 ${label} · ${escHtml(hol.name)}<div class="sched-holiday-sub">Day off — no activity expected</div>`
+                 : `<span class="mk">🟠 ${label} · ${escHtml(hol.name)}</span><div class="sched-holiday-sub">Office open (working day)</div>`;
+      if (isOwner()) html += `<button class="sched-holiday-btn" onclick="wbToggleHolidayOff('${dStr}')">${off ? 'Set as working day' : 'Set as day off'}</button>`;
+    } else if (off) {
+      html = 'Day off';
+    }
+    holEl.style.display = html ? '' : 'none';
+    holEl.innerHTML = html;
+  }
 }
 
 // Right column "Coming Up" — the next scheduled activities AFTER the date being viewed,
@@ -9445,17 +9474,20 @@ async function renderScheduleWeekGlance(baseDateStr) {
     const { data: rows } = await withTimeout(sb.from('schedule_events').select('*').gt('event_date', base).order('event_date').order('time_start').limit(40));
     data = (applyPrivacy(rows) || []).slice(0, 12);
   } catch (e) { /* keep empty, never block the main panel */ }
-  if (!data.length) { listEl.innerHTML = '<div class="sched-week-empty" style="padding:14px 12px;line-height:1.5">Nothing scheduled after this date yet.<br>Add a schedule on a future date and it will show here.</div>'; return; }
+  if (!data.length && !Object.keys(WB_HOLIDAYS).some(h => h > base && h <= addDaysStr(base, 45))) { listEl.innerHTML = '<div class="sched-week-empty" style="padding:14px 12px;line-height:1.5">Nothing scheduled after this date yet.<br>Add a schedule on a future date and it will show here.</div>'; return; }
   const byDate = {};
   data.forEach(e => { (byDate[e.event_date] = byDate[e.event_date] || []).push(e); });
-  listEl.innerHTML = Object.keys(byDate).slice(0, 6).map(dStr => {
+  const lastShown = Object.keys(byDate).sort()[5] || addDaysStr(base, 45);
+  Object.keys(WB_HOLIDAYS).filter(h => h > base && h <= lastShown).forEach(h => { byDate[h] = byDate[h] || []; });
+  listEl.innerHTML = Object.keys(byDate).sort().slice(0, 6).map(dStr => {
     const d = new Date(dStr + 'T00:00:00');
     const evs = byDate[dStr];
+    const hol = WB_HOLIDAYS[dStr];
     const label = d.toLocaleDateString('en-GB', { weekday: 'long' }) + ' · ' + d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-    const evHtml = evs.slice(0, 3).map(e => `<div class="sched-week-event-line">• ${e.time_start ? escHtml(e.time_start.slice(0,5)) + ' ' : ''}${escHtml(e.title || '')}</div>`).join('')
+    const evHtml = (hol ? `<div class="sched-week-event-line ${hol.is_off === false ? 'sched-marker-line' : 'sched-holiday-line'}">${hol.is_off === false ? '🟠' : '🔴'} ${escHtml(hol.name)}${hol.is_off === false ? ' (office open)' : ''}</div>` : '') + evs.slice(0, 3).map(e => `<div class="sched-week-event-line">• ${e.time_start ? escHtml(e.time_start.slice(0,5)) + ' ' : ''}${escHtml(e.title || '')}</div>`).join('')
       + (evs.length > 3 ? `<div class="sched-week-event-line">+${evs.length - 3} more</div>` : '');
     return `<div class="sched-week-item" style="cursor:pointer" title="Open this date" onclick="const i=document.getElementById('sched-date'); if(i){i.value='${dStr}'; renderSchedule();}">
-      <div class="sched-week-daynum">${d.getDate()}</div>
+      <div class="sched-week-daynum${wbOffDay(dStr) ? ' is-off' : (hol ? ' is-marker' : '')}">${d.getDate()}</div>
       <div class="sched-week-info">
         <div class="sched-week-dayname">${escHtml(label)}</div>
         <div class="sched-week-events">${evHtml}</div>
@@ -12173,6 +12205,35 @@ async function attendancePhotoToDataUrl(src) {
   } catch (e) { return null; }
 }
 
+// ── Indonesian calendar: Sundays + public holidays / collective leave (table workboard_holidays) ──
+let WB_HOLIDAYS = {};
+async function wbToggleHolidayOff(dateStr) {
+  const h = WB_HOLIDAYS[dateStr]; if (!h || !isOwner()) return;
+  const next = h.is_off === false;
+  if (!confirm(next ? `Mark ${h.name} (${dateStr}) as a DAY OFF for everyone?` : `Mark ${h.name} (${dateStr}) as a WORKING day (office open)?`)) return;
+  const { error } = await sb.from('workboard_holidays').update({ is_off: next }).eq('holiday_date', dateStr);
+  if (error) return alert('Failed: ' + error.message);
+  h.is_off = next;
+  if (currentPanel === 'schedule') renderSchedule();
+}
+async function wbLoadHolidays() {
+  try {
+    const { data } = await withTimeout(sb.from('workboard_holidays').select('holiday_date,name,kind,is_off'));
+    WB_HOLIDAYS = {}; (data || []).forEach(h => { WB_HOLIDAYS[h.holiday_date] = h; });
+  } catch (e) { /* calendar is optional — never block WorkBoard */ }
+}
+// Calendar marker for a date (holiday or collective leave), whether or not the office is off.
+function wbHolidayInfo(dateStr) { return dateStr ? (WB_HOLIDAYS[dateStr] || null) : null; }
+// Returns info only when the office is actually off: Sunday, or a holiday marked is_off.
+function wbOffDay(dateStr) {
+  if (!dateStr) return null;
+  const h = WB_HOLIDAYS[dateStr];
+  if (h && h.is_off !== false) return { name: h.name, kind: h.kind };
+  const d = new Date(dateStr + 'T00:00:00');
+  if (!isNaN(d) && d.getDay() === 0) return { name: 'Sunday', kind: 'sunday' };
+  return null;
+}
+
 // ── Daily Schedule rollover (runs every time WorkBoard opens; also nightly via pg_cron 00:05 WIB) ──
 async function wbRolloverSchedule() {
   try { await withTimeout(sb.rpc('workboard_rollover_schedule')); } catch (e) { console.warn('Schedule rollover skipped:', e?.message || e); }
@@ -12281,6 +12342,8 @@ async function renderTodayAttendanceSummary(){
     if(error)throw error;
     const hasRealAttendance=!!data?.clock_in;
     if(!hasRealAttendance && leaveData){ card.innerHTML=`<div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">${focusEscape(absenStatusLabel(leaveData.tipe))}</div><div class="today-mini-sub">${focusEscape(leaveData.alasan||'Leave recorded')}</div></div><div class="today-mini-actions"><button class="btn-sm" onclick="switchPanel('absen',document.getElementById('nsub-absen'))">Details</button></div>`; return; }
+    const offMini=wbOffDay(todayStr());
+    if(!hasRealAttendance && offMini){ card.innerHTML=`<div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">🔴 Day off</div><div class="today-mini-sub">${focusEscape(offMini.kind==='sunday'?'Sunday':offMini.name)} — Clock In not required</div></div><div class="today-mini-actions"><button class="btn-sm" onclick="switchPanel('absen',document.getElementById('nsub-absen'))">Open</button></div>`; return; }
     if(!hasRealAttendance){ card.innerHTML=`<div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">Not clocked in yet</div><div class="today-mini-sub">Start your workday first.</div></div><div class="today-mini-actions"><button class="btn-sm btn-primary" onclick="todayAttendanceAction('in')">Clock In</button></div>`; return; }
     if(data.clock_in && !data.clock_out){ card.innerHTML=`<div class="today-mini-main"><div class="today-mini-label">Attendance</div><div class="today-mini-value">🟢 Clocked in ${focusEscape(absenTimeStr(data.clock_in))}</div><div class="today-mini-sub">${data.terlambat_menit>0?data.terlambat_menit+' min late':'Workday active'}</div></div><div class="today-mini-actions"><button class="btn-sm" onclick="todayAttendanceAction('out','${data.id}')">Clock Out</button></div>`; return; }
     const dur=Math.max(0,Math.round((new Date(data.clock_out)-new Date(data.clock_in))/60000));
@@ -13227,7 +13290,8 @@ async function renderResult() {
   // Update label periode
   const periodLabel = document.getElementById('result-period-label');
   if (periodLabel) {
-    periodLabel.textContent = MONTHS[selMon-1] + ' ' + selYear + ' (' + lastDate + ' potential working days)';
+    let workDays = 0; for (let d = 1; d <= lastDate; d++) { if (!wbOffDay(selectedMonth + '-' + String(d).padStart(2, '0'))) workDays++; }
+    periodLabel.textContent = MONTHS[selMon-1] + ' ' + selYear + ' (' + workDays + ' working days)';
   }
 
   // ── Fetch semua data secara paralel ──
@@ -13297,8 +13361,9 @@ async function renderResult() {
       const maxTotal = Math.max(...allDays.map(d2 => absenData.filter(a => a.tanggal === selectedMonth+'-'+d2).length), 1);
       const barH = total ? Math.max(8, Math.round(total/maxTotal*60)) : (isFuture ? 0 : 4);
       const barColor = isFuture ? 'var(--bg3)' : (terlambat > 0 ? '#F59E0B' : total > 0 ? '#22C55E' : '#E2E8F0');
-      const tooltipText = isFuture ? ds : `${ds}\nPresent: ${hadir}, Late: ${terlambat}, Total: ${total}`;
-      return `<div class="adc-day" title="${tooltipText}">
+      const offD = wbOffDay(ds);
+      const tooltipText = (isFuture ? ds : `${ds}\nPresent: ${hadir}, Late: ${terlambat}, Total: ${total}`) + (offD ? `\n${offD.name} (day off)` : '');
+      return `<div class="adc-day${offD ? ' is-off' : ''}" title="${escAttr(tooltipText)}">
         <div class="adc-bar" style="height:${barH}px;background:${barColor};${isToday?'outline:2px solid var(--accent);':''}" ></div>
         <div class="adc-lbl">${day}</div>
       </div>`;
@@ -17548,8 +17613,9 @@ async function renderAbsenToday() {
 
     if (!hasRealAttendance) {
       // Hasn't clocked in at all today
-      infoEl.innerHTML = absenBigTimes(null, null);
-      btnEl.innerHTML = `<button class="absen-big-btn in" onclick="doClockIn()"><i class="ti ti-login"></i> Clock In</button>`;
+      const offT = wbOffDay(today);
+      infoEl.innerHTML = (offT ? `<div class="absen-offday">🔴 Day off${offT.kind === 'sunday' ? '' : ' · ' + escHtml(offT.name)} — Clock In is not required today.</div>` : '') + absenBigTimes(null, null);
+      btnEl.innerHTML = `<button class="absen-big-btn in${offT ? ' optional' : ''}" onclick="doClockIn()"><i class="ti ti-login"></i> ${offT ? 'Clock In (optional)' : 'Clock In'}</button>`;
     } else if (data.clock_in && !data.clock_out) {
       infoEl.innerHTML = absenBigTimes(data.clock_in, null) + absenTodayExtras(data);
       btnEl.innerHTML = `<button class="absen-big-btn out" onclick="doClockOut('${data.id}')"><i class="ti ti-logout"></i> Clock Out</button>`;
@@ -17590,7 +17656,8 @@ async function doClockIn() {
   // Hitung keterlambatan DULU sebelum ambil foto
   const jamMasukLimit = new Date(now);
   jamMasukLimit.setHours(JAM_MASUK, 0, 0, 0);
-  const terlambatMenit = now > jamMasukLimit ? Math.round((now - jamMasukLimit) / 60000) : 0;
+  const offToday = wbOffDay(today);
+  const terlambatMenit = !offToday && now > jamMasukLimit ? Math.round((now - jamMasukLimit) / 60000) : 0;
   const status = terlambatMenit > 0 ? 'terlambat' : 'hadir';
 
   // Kalau terlambat, minta alasan dulu sebelum foto
