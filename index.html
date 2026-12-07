@@ -9525,7 +9525,7 @@ function displaySchedule(data) {
         </div>
         ${canModify ? `<div class="sched-actions">
           ${!completed && !waiting ? `<button onclick="scheduleWaiting('${e.id}')" title="Waiting"><i class="ti ti-hourglass"></i></button>` : ''}
-          ${!completed ? `<button onclick="scheduleTomorrow('${e.id}')" title="Move to tomorrow"><i class="ti ti-arrow-forward-up"></i></button>` : ''}
+          ${!completed ? `<button onclick="scheduleTomorrow('${e.id}')" title="Move to next working day"><i class="ti ti-arrow-forward-up"></i></button>` : ''}
           <button onclick="editSchedule('${e.id}')" title="Edit"><i class="ti ti-pencil"></i></button>
           <button onclick="delSchedule('${e.id}')" title="Delete"><i class="ti ti-x"></i></button>
         </div>` : ''}
@@ -9635,14 +9635,19 @@ async function scheduleDone(id) {
 async function scheduleWaiting(id) {
   const row = scheduleEvents.find(x => x.id === id);
   if (!requireSharedRowModify(row)) return;
-  await todayWaiting('schedule', id);
+  const { error } = await sb.from('schedule_events').update({ category: 'amber', updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) return alert('Failed: ' + error.message);
   if (currentPanel === 'schedule') await renderSchedule();
+  updateDailyProgress();
 }
 async function scheduleTomorrow(id) {
   const row = scheduleEvents.find(x => x.id === id);
   if (!requireSharedRowModify(row)) return;
-  await todayTomorrow('schedule', id);
+  const target = wbNextWorkingDay(row.event_date > todayStr() ? row.event_date : todayStr());
+  const { error } = await sb.from('schedule_events').update({ event_date: target, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) return alert('Failed: ' + error.message);
   if (currentPanel === 'schedule') await renderSchedule();
+  updateDailyProgress();
 }
 
 // ── TIME PLAN TRACKER ──────────────────────
@@ -12100,14 +12105,30 @@ function todayNextStepIsPrivate(context={}) {
   return false;
 }
 
+function wbNextWorkingDay(fromStr) {
+  let d = addDaysStr(fromStr || todayStr(), 1);
+  for (let i = 0; i < 14 && typeof wbOffDay === 'function' && wbOffDay(d); i++) d = addDaysStr(d, 1);
+  return d;
+}
+// Follow-up / waiting from a finished Schedule item → a new Schedule item on the chosen date (same time & title).
+async function wbScheduleNextStep(row, title, dateStr, waiting) {
+  const { error } = await sb.from('schedule_events').insert({
+    event_date: dateStr, time_start: row?.time_start || null, title: row?.title || title, location: row?.location || '',
+    category: waiting ? 'amber' : 'blue', is_private: !!row?.is_private, created_by: getUser()
+  });
+  if (error) { alert('Failed: ' + error.message); return false; }
+  return true;
+}
 function showAfterDonePrompt(title, context={}) {
   document.getElementById('today-next-step-box')?.remove();
   const box=document.createElement('div'); box.id='today-next-step-box'; box.className='today-next-step-box';
   box.innerHTML=`<div class="today-next-step-title">Done & logged ✓</div><div class="today-next-step-sub">What happens next for “${focusEscape(title)}”?</div><div class="today-next-step-actions"><button class="btn-sm" data-next="none">Nothing</button><button class="btn-sm" data-next="waiting">Waiting Reply</button><button class="btn-sm btn-primary" data-next="followup">Follow Up Again</button></div>`;
   box.querySelector('[data-next="none"]').addEventListener('click',()=>box.remove());
   box.querySelector('[data-next="waiting"]').addEventListener('click',async()=>{
-    const d=await askTodayDate('Review this waiting item on',addDaysStr(todayStr(),3)); if(!d)return;
-    if(context?.src==='portfolio' && context?.id){
+    const d=await askTodayDate('Review this waiting item on',context?.src==='schedule'?wbNextWorkingDay():addDaysStr(todayStr(),3)); if(!d)return;
+    if(context?.src==='schedule'){
+      if(!(await wbScheduleNextStep(context.row,title,d,true)))return;
+    } else if(context?.src==='portfolio' && context?.id){
       const row=context.row||portfolioCache.find(x=>String(x.id)===String(context.id));
       const target=row?.customer_name||row?.title||'customer';
       const {error}=await sb.from('project_portfolio').update({stage:'awaiting_customer',next_action:`Follow up ${target}`,next_action_date:d,updated_at:new Date().toISOString()}).eq('id',context.id);
@@ -12116,11 +12137,13 @@ function showAfterDonePrompt(title, context={}) {
       const {error}=await sb.from('todos').insert({text:'[Waiting] '+title,priority:'med',due_date:d,assigned_to:null,is_private:todayNextStepIsPrivate(context),created_by:getUser()});
       if(error)return alert('Failed: '+error.message);
     }
-    box.remove(); await renderTodayFocus(); if(currentPanel==='portfolio')await renderPortfolio();
+    box.remove(); await renderTodayFocus(); if(currentPanel==='portfolio')await renderPortfolio(); if(currentPanel==='schedule')await renderSchedule();
   });
   box.querySelector('[data-next="followup"]').addEventListener('click',async()=>{
-    const d=await askTodayDate('Follow up again on',addDaysStr(todayStr(),1)); if(!d)return;
-    if(context?.src==='portfolio' && context?.id){
+    const d=await askTodayDate('Follow up again on',context?.src==='schedule'?wbNextWorkingDay():addDaysStr(todayStr(),1)); if(!d)return;
+    if(context?.src==='schedule'){
+      if(!(await wbScheduleNextStep(context.row,title,d,false)))return;
+    } else if(context?.src==='portfolio' && context?.id){
       const row=context.row||portfolioCache.find(x=>String(x.id)===String(context.id));
       const target=row?.customer_name||row?.title||'opportunity';
       const {error}=await sb.from('project_portfolio').update({next_action:`Follow up ${target}`,next_action_date:d,updated_at:new Date().toISOString()}).eq('id',context.id);
@@ -12129,7 +12152,7 @@ function showAfterDonePrompt(title, context={}) {
       const {error}=await sb.from('todos').insert({text:'[Follow Up] '+title,priority:'med',due_date:d,assigned_to:null,is_private:todayNextStepIsPrivate(context),created_by:getUser()});
       if(error)return alert('Failed: '+error.message);
     }
-    box.remove(); await renderTodayFocus(); if(currentPanel==='portfolio')await renderPortfolio();
+    box.remove(); await renderTodayFocus(); if(currentPanel==='portfolio')await renderPortfolio(); if(currentPanel==='schedule')await renderSchedule();
   });
   document.body.appendChild(box);
 }
