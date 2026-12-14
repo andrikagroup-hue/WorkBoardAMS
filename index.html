@@ -4999,6 +4999,15 @@ document.addEventListener('click', function (e) {
         </button>
       </div>
 
+      <!-- SIAKUN — accounting app (opens in a new tab, Owner only) -->
+      <div class="nav-home" id="ng-siakun" style="display:none">
+        <a class="nav-item" href="https://siakun.ptams.id/" target="_blank" rel="noopener" title="SiAkun — Accounting" style="text-decoration:none">
+          <i class="ti ti-calculator nav-icon"></i>
+          <span class="nav-label-text">SiAkun</span>
+          <i class="ti ti-external-link" style="margin-left:auto;font-size:13px;opacity:.6"></i>
+        </a>
+      </div>
+
       <!-- QUICK LINKS -->
       <div class="nav-group" id="ng-links">
         <button class="nav-item" onclick="toggleNavGroup('ng-links')" title="Resources">
@@ -16941,6 +16950,7 @@ restoreTodoDraft();
         <div class="mobile-hub-grid">
           <button class="mobile-hub-item" onclick="mobileHubNavigate('chat')"><i class="ti ti-message-circle-2"></i><span>Work Talk<small>Team communication</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('absen')"><i class="ti ti-fingerprint"></i><span>Attendance<small>Attendance and leave</small></span></button>
+          <a class="mobile-hub-item" id="mh-siakun" href="https://siakun.ptams.id/" target="_blank" rel="noopener" onclick="closeMobileHub()" style="text-decoration:none;display:none"><i class="ti ti-calculator"></i><span>SiAkun<small>Accounting — opens in new tab</small></span></a>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('links')"><i class="ti ti-link"></i><span>Resources<small>Links and references</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('passvault')"><i class="ti ti-lock"></i><span>Password Manager<small>Encrypted private vault</small></span></button>
           <button class="mobile-hub-item" onclick="mobileHubNavigate('faq')"><i class="ti ti-help-circle"></i><span>Help<small>Guide and FAQ</small></span></button>
@@ -18125,6 +18135,10 @@ function applyAdminVisibility() {
   // Fitur pribadi (All Links, Password Manager, Work Alarm) — khusus Owner
   const linksGroup = document.getElementById('ng-links');
   if (linksGroup) linksGroup.style.display = owner ? '' : 'none';
+  const siakunNav = document.getElementById('ng-siakun');
+  if (siakunNav) siakunNav.style.display = owner ? '' : 'none';
+  const siakunMob = document.getElementById('mh-siakun');
+  if (siakunMob) siakunMob.style.display = owner ? '' : 'none';
   document.querySelectorAll('.mobile-hub-item[onclick*="mobileHubNavigate(\'links\')"], .mobile-hub-item[onclick*="mobileHubNavigate(\'passvault\')"]')
     .forEach(el => { el.style.display = owner ? '' : 'none'; });
   const alarmBtn = document.getElementById('workBreakAlarm_btn');
