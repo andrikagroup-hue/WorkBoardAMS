@@ -5063,6 +5063,7 @@ document.addEventListener('click', function (e) {
 .mom-paper.mom-paper-print{width:794px;min-height:1123px;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:56px 52px 30px;box-sizing:border-box;display:flex;flex-direction:column}
 .mom-paper.mom-paper-print .mp-footer{margin-top:auto;padding-top:30px}
 .mom-paper.mom-paper-print .mom-due-late{color:inherit;font-weight:normal}
+.mom-paper.mom-paper-print.mom-paper-content{min-height:0;padding-bottom:0;display:block}
 
 #mom-pdf-picker{position:fixed;inset:0;background:rgba(20,30,30,.35);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
 #mom-pdf-picker .mpp-box{background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:18px;width:100%;max-width:380px}
@@ -20954,7 +20955,33 @@ async function deleteMom(id){
 }
 
 
-// Download one MoM as an A4 PDF (same look as the template) — for sharing right after the meeting
+// AMS letterhead footer for MoM PDFs, cut from assets/mom/footer.png into two parts:
+//  - text (company name, address, phone, WA, email, website): placed between the page margins, in line with the MoM content
+//  - navy band + orange block: stretched over the full paper width (full bleed, orange block touching the right edge)
+let momFooterCache=null;
+async function momFooterParts(){
+  if(momFooterCache) return momFooterCache;
+  const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('footer image could not be loaded')); i.src='assets/mom/footer.png'; });
+  const W=img.naturalWidth, H=img.naturalHeight, f=W/1413;           // measured on the 1413×158 artwork
+  const cut=(x,y,w,h)=>{ const c=document.createElement('canvas'); c.width=Math.round(w); c.height=Math.round(h); c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height); return c.toDataURL('image/png'); };
+  const T={x:34*f,y:44*f,w:1334*f,h:72*f}, B={y:121*f,h:H-121*f};
+  const text=cut(T.x,T.y,T.w,T.h), band=cut(0,B.y,W,B.h);
+  const parts={
+    // total footer height (in the same unit as pageW), including the space above the text
+    heightFor(pageW,side){ const tw=pageW-2*side; return 10*pageW/595.28 + tw*T.h/T.w + 4*pageW/595.28 + pageW*B.h/W; },
+    draw(pdf,pw,ph,side){
+      const bandH=pw*B.h/W, tw=pw-2*side, th=tw*T.h/T.w;
+      pdf.addImage(band,'PNG',0,ph-bandH,pw,bandH);
+      pdf.addImage(text,'PNG',side,ph-bandH-4-th,tw,th);
+    }
+  };
+  momFooterCache=parts; return parts;
+}
+
+// Download one MoM as an A4 PDF (same look as the template) — for sharing right after the meeting.
+// The AMS letterhead footer is NOT part of the content: it is drawn in the footer area at the bottom of
+// EVERY page, edge to edge (full bleed). Content is split between table rows, never through a row,
+// and a page is only added when there is content left for it (no blank / footer-only pages).
 async function downloadMomPdf(id, btn, mode){
   const src=document.querySelector(`.mom-paper[data-mom-id="${id}"]`);
   const m=momCache.find(x=>String(x.id)===String(id));
@@ -20964,22 +20991,47 @@ async function downloadMomPdf(id, btn, mode){
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
   const page=src.cloneNode(true);
-  page.classList.add('mom-paper-print');
+  page.classList.add('mom-paper-print','mom-paper-content');
+  page.querySelectorAll('.mp-footer').forEach(el=>el.remove());
   host.appendChild(page); document.body.appendChild(host);
   try{
     await Promise.all([...page.querySelectorAll('img')].map(img=>img.complete?null:new Promise(r=>{img.onload=img.onerror=r;})));
-    const canvas=await html2canvas(page,{backgroundColor:'#ffffff',scale:2,useCORS:true,windowWidth:794});
-    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
-    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-    const imgH=canvas.height*pw/canvas.width;
-    if(imgH<=ph+1){ pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,imgH); }
-    else {
-      const pagePx=Math.floor(canvas.width*ph/pw); let y=0, first=true;
-      while(y<canvas.height){ const c=document.createElement('canvas'); c.width=canvas.width; c.height=Math.min(pagePx,canvas.height-y); c.getContext('2d').drawImage(canvas,0,y,c.width,c.height,0,0,c.width,c.height);
-        if(!first) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,c.height*pw/c.width); y+=pagePx; first=false; }
+    const foot=await momFooterParts();
+    // A4 at 794 CSS px wide = 1123 px high; side margin 52 px = the MoM content edge
+    const PAGE_W=794, PAGE_H=1123, TOP=56, SIDE=52, GAP=18;
+    const FOOT_H=foot.heightFor(PAGE_W,SIDE);   // address/contact text + full-bleed band
+    const LIMIT=PAGE_H-FOOT_H-GAP;           // lowest y content may reach on a page
+    const top0=page.getBoundingClientRect().top;
+    const yOf=el=>el.getBoundingClientRect().bottom-top0;
+    // safe cut points: after a heading block or after a whole table row
+    const cuts=[...new Set([...page.querySelectorAll('.mp-head,.mp-date-row,.mp-agenda,tr')].map(el=>Math.ceil(yOf(el))))].sort((a,b)=>a-b);
+    const last=page.querySelector('.mp-foot')||page.lastElementChild;
+    const contentEnd=Math.ceil(yOf(last))+2;
+    const slices=[]; let from=0;
+    while(from<contentEnd){
+      const room=(slices.length?LIMIT-TOP:LIMIT);
+      let to=from+room;
+      if(to>=contentEnd){ slices.push([from,contentEnd]); break; }
+      const ok=cuts.filter(c=>c>from+20&&c<=to);
+      to=ok.length?ok[ok.length-1]:to;         // a single row taller than a page is cut where it must
+      slices.push([from,to]); from=to;
     }
+    const scale=2;
+    const canvas=await html2canvas(page,{backgroundColor:'#ffffff',scale,useCORS:true,windowWidth:PAGE_W,height:contentEnd,windowHeight:Math.max(contentEnd,PAGE_H)});
+    const k=canvas.width/PAGE_W;
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
+    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), pt=pw/PAGE_W;
+    slices.forEach(([a,b],i)=>{
+      if(i) pdf.addPage();
+      const c=document.createElement('canvas'); c.width=canvas.width; c.height=Math.max(1,Math.round((b-a)*k));
+      const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+      g.drawImage(canvas,0,Math.round(a*k),c.width,c.height,0,0,c.width,c.height);
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,(i?TOP:0)*pt,pw,(b-a)*pt);
+      foot.draw(pdf,pw,ph,SIDE*pt);   // footer area of every page: text in line with the content, band edge to edge
+    });
     const d=String(m.meeting_date||'').split('-'); const tag=d.length===3?`${d[2]}${d[1]}${d[0].slice(2)}`:'';
     const fname=`MoM_${tag}.pdf`;
+    if(mode==='blob') return new File([pdf.output('blob')], fname, {type:'application/pdf'});
     if(mode==='share'){
       const file=new File([pdf.output('blob')], fname, {type:'application/pdf'});
       await momShareFile(file, m);
