@@ -17,7 +17,9 @@ foreach (glob("$dir/workboard-*.sql") ?: [] as $old) @unlink($old);
 $f = fopen($sqlFile, 'w');
 fwrite($f, "-- WorkBoard AMS backup " . $stamp . " WIB\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET time_zone='+00:00';\n\n");
 $counts = [];
+$LEGACY = 'attendance_backup_before_20261029'; // tabel lama berisi foto (tidak pernah berubah): disimpan sekali di workboard-legacy-photos.zip
 foreach ($pdo->query('SHOW FULL TABLES WHERE Table_type="BASE TABLE"')->fetchAll(PDO::FETCH_NUM) as [$t]) {
+  if ($t === $LEGACY) { $counts[$t] = 'legacy'; continue; }
   if (in_array($t, ['wb_sessions', 'wb_change_log', 'wb_login_attempts', 'wb_auth_tokens'], true)) { $create = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1]; fwrite($f, "DROP TABLE IF EXISTS `$t`;\n$create;\n\n"); continue; }
   $create = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1];
   fwrite($f, "DROP TABLE IF EXISTS `$t`;\n$create;\n");
@@ -39,6 +41,18 @@ $z->addFile($sqlFile, basename($sqlFile));
 $z->setEncryptionName(basename($sqlFile), ZipArchive::EM_AES_256);
 $z->close();
 unlink($sqlFile); chmod($zipFile, 0600);
+// tabel foto lama: sekali saja (isinya tidak pernah berubah)
+$legacyZip = "$dir/workboard-legacy-photos.zip";
+if (!is_file($legacyZip)) {
+  $lf = "$dir/legacy.sql"; $h = fopen($lf, 'w');
+  $create = $pdo->query("SHOW CREATE TABLE `$LEGACY`")->fetch(PDO::FETCH_NUM)[1];
+  fwrite($h, "SET NAMES utf8mb4;\nSET time_zone='+00:00';\nDROP TABLE IF EXISTS `$LEGACY`;\n$create;\n");
+  $st = $pdo->query("SELECT * FROM `$LEGACY`", PDO::FETCH_ASSOC);
+  foreach ($st as $row) fwrite($h, "INSERT INTO `$LEGACY` VALUES(" . implode(',', array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote((string)$v), array_values($row))) . ");\n");
+  $st->closeCursor(); fclose($h);
+  $z = new ZipArchive(); $z->open($legacyZip, ZipArchive::CREATE | ZipArchive::OVERWRITE); $z->setPassword($cfg['zip_password']);
+  $z->addFile($lf, 'legacy.sql'); $z->setEncryptionName('legacy.sql', ZipArchive::EM_AES_256); $z->close(); unlink($lf); chmod($legacyZip, 0600);
+}
 // lampiran: tiap Minggu (atau kalau belum pernah ada)
 $filesDir = $cfg['files_dir'];
 if (is_dir($filesDir) && ((int)date('N') === 7 || !glob("$dir/files-*.zip"))) {
