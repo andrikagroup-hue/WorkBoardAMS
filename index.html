@@ -4774,9 +4774,16 @@ document.addEventListener('click', function (e) {
 .mp-table td.mp-dash{text-align:center}
 .mp-foot{margin-top:12px}
 .mp-foot td{width:auto}
-.mp-footer{display:block;width:100%;margin-top:34px}
+.mp-footer{display:block;width:auto;margin-top:34px}
+/* letterhead footer: text in line with the MoM content, navy band + orange block edge to edge of the paper */
+.mom-paper{--mpx:40px;--mpb:22px}
+.mp-foot-text{position:relative;overflow:hidden;aspect-ratio:1334/72}
+.mp-foot-text img{position:absolute;max-width:none;width:105.922%;left:-2.549%;top:-61.111%}
+.mp-foot-band{position:relative;overflow:hidden;aspect-ratio:1413/37;margin:5px calc(-1 * var(--mpx)) calc(-1 * var(--mpb));border-radius:0 0 6px 6px}
+.mp-foot-band img{position:absolute;max-width:none;width:100%;left:0;top:-327.027%}
 @media (max-width:560px){
-  .mom-paper{padding:18px 14px 12px;border-radius:10px}
+  .mom-paper{padding:18px 14px 12px;border-radius:10px;--mpx:14px;--mpb:12px}
+  .mp-foot-band{border-radius:0 0 10px 10px}
   .mp-label-title{font-size:15px}.mp-title{font-size:14px}
   .mp-logo{width:72px}
   .mp-date-label{font-size:13px;margin-right:10px}.mp-date{font-size:13px}
@@ -20613,7 +20620,7 @@ async function renderMom(){
           <thead><tr><th colspan="2">ACTION ITEMS</th><th class="c">PERSON<br>RESPONSIBLE</th><th class="c">DATELINE</th></tr></thead>
           <tbody><tr class="mp-gap"><td colspan="4"></td></tr>${rows||'<tr><td></td><td style="color:#999">No points yet.</td><td></td><td></td></tr>'}</tbody></table>
         <table class="mp-info mp-foot"><tr><th>OBSERVERS</th><td>${momEsc(m.observers||'')}</td></tr><tr><th>MINUTES BY</th><td>${momEsc(m.minutes_by||'')}</td></tr></table>
-        <img class="mp-footer" src="assets/mom/footer.png" alt="PT Andrika Mitra Solusi">
+        <div class="mp-footer"><div class="mp-foot-text"><img src="assets/mom/footer.png" alt="PT Andrika Mitra Solusi"></div><div class="mp-foot-band"><img src="assets/mom/footer.png" alt=""></div></div>
       </div></div>`;
   }).join('');
 }
