@@ -16,8 +16,8 @@ function stream_big(string $t, int $n): int {
   $cols = array_keys(schema()[$t]['cols']);
   $st = db()->prepare("INSERT INTO `$t`(" . implode(',', array_map(fn($c) => "`$c`", $cols)) . ') VALUES(' . implode(',', array_fill(0, count($cols), '?')) . ')');
   $got = 0;
-  for ($off = 0; $off < $n; $off += 2) {
-    foreach (export_call(['p_part' => $t, 'p_offset' => $off, 'p_limit' => 2]) as $r) { $row = conv_row($t, $r); $st->execute(array_values($row)); $GLOBALS['BIG_FP'][$t][fp($t, row_out($t, $row))] = 1; $got++; }
+  for ($off = 0; $off < $n; $off += 1) {
+    foreach (export_call(['p_part' => $t, 'p_offset' => $off, 'p_limit' => 1]) as $r) { $row = conv_row($t, $r); $st->execute(array_values($row)); $GLOBALS['BIG_FP'][$t][fp($t, row_out($t, $row))] = 1; $got++; }
   }
   return $got;
 }
