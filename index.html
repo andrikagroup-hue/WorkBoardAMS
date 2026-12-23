@@ -4816,6 +4816,51 @@ document.addEventListener('click', function (e) {
 .vf-more>summary small{font-weight:500;color:var(--text3)}
 .vf-more[open]>summary i{transform:rotate(45deg)}
 @media (max-width:560px){.vf-grid{grid-template-columns:1fr}}
+
+/* ── Desktop sidebar: wider and easier to read (mobile bottom nav untouched: sidebar is hidden ≤560px) ── */
+@media (min-width:561px){
+  :root{ --nav-w:256px; }
+  body .sidebar{ overflow-y:auto; overflow-x:hidden; }
+  body .sidebar > *{ flex-shrink:0; }  /* never squeeze the header: the sidebar scrolls instead */
+  body .sb-header{ margin:12px 10px 8px; padding:18px 13px 15px; }
+  body .sb-logo{ gap:11px; }
+  body .sb-logo img{ width:42px !important; height:42px !important; }
+  body .sb-brand-title{ font-size:22px; line-height:1.1; }
+  body .sb-brand-tagline{ font-size:10.5px; line-height:1.3; white-space:nowrap; }
+  body .sb-brand-company{ font-size:12.5px; letter-spacing:.03em; line-height:1.35; margin-top:12px; }
+  body .sb-date{ font-size:12px; padding:6px 11px; line-height:1.35; }
+  body .sb-user{ padding:10px 12px; gap:9px; }
+  body .sb-user-dot{ width:10px; height:10px; }
+  body .sb-user-name{ font-size:16.5px !important; line-height:1.2; }
+  body .user-role-chip{ font-size:10.5px; padding:3px 8px; }
+  body .account-signout-btn{ font-size:15px; min-width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; }
+  body #online-users-wrap div{ font-size:11.5px !important; }
+  body .nav-section{ padding:4px 10px; }
+  body .nav-item{ min-height:48px; padding:7px 11px; gap:12px; }
+  body .nav-item .nav-label-text{ font-size:14.5px; line-height:1.3; white-space:normal; }
+  body .nav-item i.nav-icon{ width:34px; height:34px; font-size:18px; }
+  body .nav-sub-item{ font-size:13.5px; line-height:1.3; min-height:40px; padding-left:50px; gap:9px; white-space:normal; }
+  body .nav-sub-item i{ font-size:16px; }
+  body .nav-group.open > .nav-submenu{ max-height:600px; }
+  body .nav-badge{ font-size:11.5px; min-width:24px; padding:2px 8px; line-height:1.4; }
+  body .sb-progress{ padding:14px 10px 6px; }
+  body .prog-label{ font-size:12.5px; }
+  body .prog-val{ font-size:12px; }
+}
+@media (min-width:561px) and (max-width:900px){
+  :root{ --nav-w:238px; }
+  body .sb-brand-title{ font-size:20px; }
+  body .sb-brand-company{ font-size:11.5px; letter-spacing:.02em; }
+  body .sb-brand-tagline{ font-size:9.5px; }
+  body .nav-item .nav-label-text{ font-size:14px; }
+  body .nav-sub-item{ font-size:13px; padding-left:46px; }
+}
+@media (min-width:1100px){
+  :root{ --nav-w:272px; }
+}
+@media (min-width:1600px){
+  :root{ --nav-w:284px; }
+}
 </style>
 </head>
 <body class="auth-pending">
