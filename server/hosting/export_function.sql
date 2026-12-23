@@ -19,7 +19,7 @@ begin
     return r;
   end if;
   if not exists (select 1 from information_schema.tables where table_schema='public' and table_type='BASE TABLE' and table_name=p_part) then raise exception 'unknown table'; end if;
-  execute format('select coalesce(json_agg(x.j), ''[]''::json) from (select row_to_json(t) j from public.%I t order by t.ctid offset %s limit %s) x', p_part, greatest(p_offset,0), greatest(p_limit,1)) into r;
+  execute format('select coalesce(json_agg(row_to_json(t) order by t.ctid), ''[]''::json) from public.%I t where t.ctid = any(array(select ctid from public.%I order by ctid offset %s limit %s))', p_part, p_part, greatest(p_offset,0), greatest(p_limit,1)) into r;
   return r;
 end $$;
 drop function if exists public.workboard_export_rows(text);
