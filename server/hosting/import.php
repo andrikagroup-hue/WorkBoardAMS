@@ -33,7 +33,7 @@ function conv_row(string $t, array $r): array {
 function import_all(array $src, bool $fresh): array {
   $pdo = db(); $S = schema(); $res = [];
   $tables = array_keys($S);
-  foreach (array_keys($src['tables']) as $t) if (!isset($S[$t])) throw new RuntimeException("Tabel $t ada di Supabase tapi belum ada di MySQL");
+  foreach (array_keys($src['tables']) as $t) if (!isset($S[$t]) && $t !== 'wb_migration_urls') throw new RuntimeException("Tabel $t ada di Supabase tapi belum ada di MySQL");
   if ($fresh) { foreach (array_merge($tables, ['wb_auth_users', 'wb_storage_objects', 'wb_sessions']) as $t) $pdo->exec("DELETE FROM `$t`"); }
   foreach ($tables as $t) if ((int)val("SELECT COUNT(*) FROM `$t`") > 0) throw new RuntimeException("Tabel $t di MySQL sudah berisi — import dibatalkan supaya tidak dobel");
   tx(function () use ($src, $S, &$res) {
@@ -54,7 +54,7 @@ function import_all(array $src, bool $fresh): array {
   return $res;
 }
 function import_files(array $src): array { // file dari link sementara (storage_urls.json), dicek ukurannya
-  $list = is_file(__DIR__ . '/storage_urls.json') ? json_decode((string)file_get_contents(__DIR__ . '/storage_urls.json'), true) : [];
+  $list = $src['tables']['wb_migration_urls'] ?? []; // link sementara (2 jam) yang dibuat Owner, tabelnya dihapus setelah pindahan
   $urls = []; foreach ($list ?: [] as $x) $urls[$x['bucket'] . '/' . $x['name']] = $x['url'];
   $ok = 0; $bad = [];
   foreach ($src['storage'] as $o) {

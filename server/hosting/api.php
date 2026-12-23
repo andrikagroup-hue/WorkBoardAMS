@@ -393,6 +393,7 @@ function do_insert(string $t, array $m, $values, bool $upsert, string $onConflic
       foreach ($m['cols'] as $c => $def) if ($def[1] && $row[$c] === null) throw new ApiError('null value in column "' . $c . '" of relation "' . $t . '" violates not-null constraint', 400, '23502');
       $chk = policy($t, 'insert');
       if (!$chk || !$chk($row)) throw rls_error($t);
+      check_row($t, $row);
       $names = array_keys($row);
       try {
         q("INSERT INTO `$t`(" . implode(',', array_map(fn($c) => "`$c`", $names)) . ') VALUES(' . implode(',', array_fill(0, count($names), '?')) . ')', array_values($row));
@@ -416,6 +417,7 @@ function apply_update(string $t, array $m, array $targets, array $vals): void {
     foreach ($m['cols'] as $c => $def) if ($def[1] && $new[$c] === null) throw new ApiError('null value in column "' . $c . '" of relation "' . $t . '" violates not-null constraint', 400, '23502');
     $chk = policy($t, 'ucheck');
     if (!$chk || !$chk($new)) throw rls_error($t);
+    check_row($t, $new);
     $changed = [];
     foreach ($new as $c => $v) if (!array_key_exists($c, $old) || $old[$c] !== $v) $changed[$c] = $v;
     if ($changed) {
@@ -451,11 +453,34 @@ function do_delete(string $t, array $m, array $fw, array $fp, bool $ret, ?array 
     $targets = q("SELECT * FROM `$t` WHERE " . implode(' AND ', array_merge([$ds, $ss], $fw)) . ' FOR UPDATE', array_merge($dp, $sp, $fp))->fetchAll();
     if ($targets) {
       $ids = array_column($targets, $pk);
+      foreach ($targets as $old) cascade_delete($t, $old);
       foreach (array_chunk($ids, 200) as $ch) q("DELETE FROM `$t` WHERE `$pk` IN (" . implode(',', array_fill(0, count($ch), '?')) . ')', $ch);
       foreach ($targets as $old) after_write($t, 'DELETE', $old, null);
     }
     return ['data' => $ret ? array_map(fn($r) => row_out($t, $r, $cols), $targets) : null, 'count' => null];
   });
+}
+
+// ---------------------------------------------------------------- CHECK, FOREIGN KEY (sama dengan Supabase)
+function check_row(string $t, array $row): void {
+  $m = schema()[$t];
+  foreach ($m['check'] ?? [] as $c => $allowed) {
+    if ($row[$c] !== null && !in_array((string)$row[$c], $allowed, true)) throw new ApiError('new row for relation "' . $t . '" violates check constraint "' . $t . '_' . $c . '_check"', 400, '23514');
+  }
+  if ($t === 'tracker_items' && $row['progress_pct'] !== null && ((int)$row['progress_pct'] < 0 || (int)$row['progress_pct'] > 100)) throw new ApiError('new row for relation "tracker_items" violates check constraint "tracker_items_progress_pct_check"', 400, '23514');
+  if ($t === 'workboard_kpi_entries' && !preg_match('/^[0-9]{4}-[0-9]{2}$/', (string)$row['period'])) throw new ApiError('new row for relation "workboard_kpi_entries" violates check constraint "workboard_kpi_entries_period_check"', 400, '23514');
+  if ($t === 'chat_messages' && $row['channel_id'] !== null && !val('SELECT 1 FROM chat_channels WHERE id=?', [$row['channel_id']])) throw new ApiError('insert or update on table "chat_messages" violates foreign key constraint "chat_messages_channel_id_fkey"', 409, '23503');
+  if ($t === 'logbook_entries' && $row['tracker_item_id'] !== null && !val('SELECT 1 FROM time_plan_tracker WHERE id=?', [$row['tracker_item_id']])) throw new ApiError('insert or update on table "logbook_entries" violates foreign key constraint "logbook_entries_tracker_item_id_fkey"', 409, '23503');
+}
+function cascade_delete(string $t, array $old): void {
+  if ($t === 'chat_channels') { // ON DELETE CASCADE
+    $msgs = q('SELECT * FROM chat_messages WHERE channel_id=?', [$old['id']])->fetchAll();
+    if ($msgs) { q('DELETE FROM chat_messages WHERE channel_id=?', [$old['id']]); foreach ($msgs as $r) after_write('chat_messages', 'DELETE', $r, null); }
+  }
+  if ($t === 'time_plan_tracker') { // ON DELETE SET NULL
+    $ls = q('SELECT * FROM logbook_entries WHERE tracker_item_id=?', [$old['id']])->fetchAll();
+    if ($ls) { q('UPDATE logbook_entries SET tracker_item_id=NULL WHERE tracker_item_id=?', [$old['id']]); foreach ($ls as $r) after_write('logbook_entries', 'UPDATE', $r, array_merge($r, ['tracker_item_id' => null])); }
+  }
 }
 
 // ---------------------------------------------------------------- pemicu (trigger) Supabase
