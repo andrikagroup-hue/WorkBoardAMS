@@ -79,7 +79,7 @@ function col_in(string $type, $v, string $col) {
       if (in_array($t, ['false', 'f', 'no', 'n', 'off', '0'], true)) return 0;
       throw new ApiError('invalid input syntax for type boolean: "' . $v . '"', 400, '22P02');
     case 'int': if (is_bool($v) || !is_numeric($v) || (float)$v != (int)$v) throw new ApiError('invalid input syntax for type integer: "' . (is_scalar($v) ? $v : jenc($v)) . '"', 400, '22P02'); return (int)$v;
-    case 'float': if (is_bool($v) || !is_numeric($v)) throw new ApiError('invalid input syntax for type double precision: "' . (is_scalar($v) ? $v : jenc($v)) . '"', 400, '22P02'); return (float)$v;
+    case 'float': if (is_bool($v) || !is_numeric($v)) throw new ApiError('invalid input syntax for type double precision: "' . (is_scalar($v) ? $v : jenc($v)) . '"', 400, '22P02'); return json_encode((float)$v); // tanpa kehilangan digit
     case 'num': if (is_bool($v) || !is_numeric($v)) throw new ApiError('invalid input syntax for type numeric: "' . (is_scalar($v) ? $v : jenc($v)) . '"', 400, '22P02'); return (string)$v;
     case 'date':
       $s = is_string($v) ? $v : (string)$v;
