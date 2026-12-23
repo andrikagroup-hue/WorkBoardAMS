@@ -127,6 +127,17 @@ function compare_all(array $src): bool { // isi per baris sama persis (lewat ben
   return $all;
 }
 $args = array_slice($argv, 1);
+if (($i = array_search('--diff', $args, true)) !== false) { // tunjukkan kolom yang beda untuk 1 tabel
+  $t = $args[$i + 1]; $k = schema()[$t]['pk'] ?? null; $n = 0;
+  for ($off = 0; ; $off += 5) {
+    $rows = export_call(['p_part' => $t, 'p_offset' => $off, 'p_limit' => 5]); if (!$rows) break;
+    foreach ($rows as $r) {
+      $a = row_out($t, conv_row($t, $r)); $b = $k ? one("SELECT * FROM `$t` WHERE `$k`=?", [$r[$k]]) : null; $b = $b ? row_out($t, $b) : [];
+      foreach ($a as $c => $v) if (json_encode(norm_val($v)) !== json_encode(norm_val($b[$c] ?? null)) && $n++ < 20) echo "$c: ", substr(json_encode($v), 0, 90), ' | mysql: ', substr(json_encode($b[$c] ?? null), 0, 90), ' | asal: ', substr(json_encode($r[$c] ?? null), 0, 60), "\n";
+    }
+  }
+  echo "beda: $n\n"; exit;
+}
 $src = fetch_export();
 if (in_array('--check', $args, true)) { echo compare_all($src) ? "== SEMUA SAMA\n" : "== ADA YANG BEDA\n"; exit; }
 $res = import_all($src, in_array('--fresh', $args, true));
