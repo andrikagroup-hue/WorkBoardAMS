@@ -64,7 +64,7 @@ if (is_dir($filesDir) && ((int)date('N') === 7 || !glob("$dir/files-*.zip"))) {
     $z->close(); @chmod($fz, 0600);
   }
 }
-foreach (glob("$dir/workboard-*.zip") as $old) { if (filemtime($old) < time() - 30 * 86400) unlink($old); }
+foreach (glob("$dir/workboard-2*.zip") as $old) { if (filemtime($old) < time() - 30 * 86400) unlink($old); }
 foreach (glob("$dir/files-*.zip") as $old) { if (filemtime($old) < time() - 35 * 86400) unlink($old); }
 file_put_contents("$dir/backup.log", date('c') . " OK " . basename($zipFile) . ' ' . filesize($zipFile) . " bytes " . json_encode($counts) . "\n", FILE_APPEND);
 echo "OK $zipFile\n";

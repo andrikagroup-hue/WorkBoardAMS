@@ -24,7 +24,7 @@ if (!$ok) {
   }
 }
 if (!$ok) deny();
-$files = glob(dirname(__DIR__) . '/wb_private/backups/workboard-*.zip') ?: [];
+$files = glob(dirname(__DIR__) . '/wb_private/backups/workboard-2*.zip') ?: [];
 if (!$files) { http_response_code(404); echo 'No backup'; exit; }
 usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
 $f = $files[0];
