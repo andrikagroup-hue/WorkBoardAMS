@@ -1,0 +1,102 @@
+<?php
+// Sekali pakai (CLI): salin SEMUA data WorkBoard dari Supabase ke MySQL + file lampiran. Hitung baris sebelum & sesudah.
+//   php import.php            -> import (batal kalau MySQL sudah berisi, supaya tidak dobel)
+//   php import.php --fresh    -> kosongkan MySQL dulu lalu import ulang
+//   php import.php --check    -> hanya bandingkan isi Supabase vs MySQL
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
+$cfg = require __DIR__ . '/config.php';
+putenv('WB_API_NO_RUN=1'); putenv('WB_CONFIG=' . __DIR__ . '/config.php');
+require $cfg['app_dir'] . '/api.php';
+
+function fetch_export(): array {
+  if (getenv('WB_EXPORT_FILE')) return json_decode((string)file_get_contents(getenv('WB_EXPORT_FILE')), true, 512, JSON_BIGINT_AS_STRING);
+  $c = cfg();
+  $ch = curl_init(rtrim($c['supabase_url'], '/') . '/rest/v1/rpc/workboard_export_all');
+  curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 180,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'apikey: ' . $c['supabase_key'], 'Authorization: Bearer ' . $c['supabase_key']],
+    CURLOPT_POSTFIELDS => json_encode(['p_secret' => $c['export_secret']])]);
+  $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  if ($code !== 200) throw new RuntimeException("Export gagal HTTP $code: " . substr((string)$raw, 0, 300));
+  $d = json_decode((string)$raw, true, 512, JSON_BIGINT_AS_STRING);
+  if (!is_array($d) || !isset($d['tables'])) throw new RuntimeException('Export bukan JSON yang benar');
+  return $d;
+}
+function conv_row(string $t, array $r): array {
+  $out = [];
+  foreach (schema()[$t]['cols'] as $c => $def) {
+    $v = $r[$c] ?? null;
+    $out[$c] = $v === null ? null : col_in($def[0], $v, $c);
+  }
+  return $out;
+}
+function import_all(array $src, bool $fresh): array {
+  $pdo = db(); $S = schema(); $res = [];
+  $tables = array_keys($S);
+  foreach (array_keys($src['tables']) as $t) if (!isset($S[$t])) throw new RuntimeException("Tabel $t ada di Supabase tapi belum ada di MySQL");
+  if ($fresh) { foreach (array_merge($tables, ['wb_auth_users', 'wb_storage_objects', 'wb_sessions']) as $t) $pdo->exec("DELETE FROM `$t`"); }
+  foreach ($tables as $t) if ((int)val("SELECT COUNT(*) FROM `$t`") > 0) throw new RuntimeException("Tabel $t di MySQL sudah berisi — import dibatalkan supaya tidak dobel");
+  tx(function () use ($src, $S, &$res) {
+    foreach ($S as $t => $m) {
+      $rows = $src['tables'][$t] ?? [];
+      $cols = array_keys($m['cols']);
+      $st = db()->prepare("INSERT INTO `$t`(" . implode(',', array_map(fn($c) => "`$c`", $cols)) . ') VALUES(' . implode(',', array_fill(0, count($cols), '?')) . ')');
+      foreach ($rows as $r) $st->execute(array_values(conv_row($t, $r)));
+      $res[$t] = ['supabase' => count($rows), 'mysql' => (int)val("SELECT COUNT(*) FROM `$t`")];
+    }
+    $st = db()->prepare('INSERT INTO wb_auth_users(id,email,password_hash,email_confirmed_at,raw_user_meta_data,providers,google_sub,last_sign_in_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    foreach ($src['auth_users'] as $u) {
+      $st->execute([strtolower($u['id']), low($u['email']), ($u['encrypted_password'] ?? '') !== '' ? $u['encrypted_password'] : null, ts_in($u['email_confirmed_at']),
+        jenc($u['raw_user_meta_data'] ?? new stdClass()), jenc($u['providers'] ?? []), $u['google_sub'] ?? null, ts_in($u['last_sign_in_at']), ts_in($u['created_at']) ?? now6(), ts_in($u['updated_at']) ?? now6()]);
+    }
+    $res['auth.users (login)'] = ['supabase' => count($src['auth_users']), 'mysql' => (int)val('SELECT COUNT(*) FROM wb_auth_users')];
+  });
+  return $res;
+}
+function import_files(array $src): array { // file dari link sementara (storage_urls.json), dicek ukurannya
+  $list = is_file(__DIR__ . '/storage_urls.json') ? json_decode((string)file_get_contents(__DIR__ . '/storage_urls.json'), true) : [];
+  $urls = []; foreach ($list ?: [] as $x) $urls[$x['bucket'] . '/' . $x['name']] = $x['url'];
+  $ok = 0; $bad = [];
+  foreach ($src['storage'] as $o) {
+    $key = $o['bucket'] . '/' . $o['name'];
+    $dest = files_root() . '/' . $key;
+    if (!is_file($dest) || filesize($dest) !== (int)$o['size']) {
+      if (empty($urls[$key])) { $bad[] = "$key (tidak ada link)"; continue; }
+      if (!is_dir(dirname($dest))) mkdir(dirname($dest), 0700, true);
+      $fh = fopen($dest . '.part', 'w'); $ch = curl_init($urls[$key]);
+      curl_setopt_array($ch, [CURLOPT_FILE => $fh, CURLOPT_TIMEOUT => 300, CURLOPT_FOLLOWLOCATION => true]);
+      curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); fclose($fh);
+      if ($code !== 200 || filesize($dest . '.part') !== (int)$o['size']) { @unlink($dest . '.part'); $bad[] = "$key (HTTP $code)"; continue; }
+      rename($dest . '.part', $dest); chmod($dest, 0600);
+    }
+    q('INSERT INTO wb_storage_objects(bucket,name,size,mime,owner_id,created_at) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE size=VALUES(size), mime=VALUES(mime)',
+      [$o['bucket'], $o['name'], (int)$o['size'], $o['mime'] ?: 'application/octet-stream', $o['owner'] ? strtolower($o['owner']) : null, ts_in($o['created_at']) ?? now6()]);
+    $ok++;
+  }
+  return ['supabase' => count($src['storage']), 'disalin' => $ok, 'gagal' => $bad, 'mysql' => (int)val('SELECT COUNT(*) FROM wb_storage_objects')];
+}
+function norm_val($v) { if (is_array($v)) { if (array_is_list($v)) return array_map('norm_val', $v); ksort($v); return array_map('norm_val', $v); } if (is_float($v) && floor($v) == $v && abs($v) < 1e15) return (int)$v; return $v; }
+function compare_all(array $src): bool { // isi per baris sama persis (lewat bentuk keluaran API)
+  $all = true;
+  foreach (schema() as $t => $m) {
+    $a = $src['tables'][$t] ?? []; $b = q("SELECT * FROM `$t`")->fetchAll();
+    $key = $m['pk'];
+    $fa = []; foreach ($a as $r) { $o = row_out($t, conv_row($t, $r)); $fa[($key ? (string)$o[$key] : '') . '|' . md5(json_encode(norm_val($o)))] = 1; }
+    $fb = []; foreach ($b as $r) { $o = row_out($t, $r); $fb[($key ? (string)$o[$key] : '') . '|' . md5(json_encode(norm_val($o)))] = 1; }
+    $same = count($a) === count($b) && !array_diff_key($fa, $fb);
+    if (!$same) $all = false;
+    printf("%-36s supabase=%-4d mysql=%-4d %s\n", $t, count($a), count($b), $same ? 'SAMA' : 'BEDA');
+  }
+  return $all;
+}
+$args = array_slice($argv, 1);
+$src = fetch_export();
+if (in_array('--check', $args, true)) { echo compare_all($src) ? "== SEMUA SAMA\n" : "== ADA YANG BEDA\n"; exit; }
+$res = import_all($src, in_array('--fresh', $args, true));
+$ok = true; foreach ($res as $t => $c) { if ($c['supabase'] !== $c['mysql']) $ok = false; printf("%-36s supabase=%-4d mysql=%-4d %s\n", $t, $c['supabase'], $c['mysql'], $c['supabase'] === $c['mysql'] ? 'OK' : 'BEDA'); }
+$f = import_files($src);
+printf("%-36s supabase=%-4d mysql=%-4d %s\n", 'file lampiran', $f['supabase'], $f['mysql'], $f['gagal'] ? 'GAGAL: ' . implode(', ', array_slice($f['gagal'], 0, 5)) : 'OK');
+if ($f['gagal']) $ok = false;
+echo "--- cek isi per baris:\n";
+$same = compare_all($src);
+echo ($ok && $same) ? "== SEMUA SAMA\n" : "== ADA YANG BEDA\n";

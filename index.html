@@ -22,7 +22,281 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+// ============================================
+// WorkBoard data client — talks to the AMS hosting API (api.php, MySQL).
+// Same calls as the old Supabase client (sb.from / sb.rpc / sb.auth / sb.storage / sb.channel),
+// so the rest of WorkBoard did not need to change.
+// ============================================
+(function () {
+  const API = new URL('api.php', location.href).href;
+  const KEY = 'wb_auth_session_v1';
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { session = null; }
+  const listeners = new Set();
+  let recoveryToken = null;
+  let bootPromise = null;
+  let validated = false;
+
+  function saveSession(s) {
+    session = s || null;
+    try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (_) {}
+  }
+  function emit(event, s) { listeners.forEach(cb => { try { cb(event, s); } catch (e) { console.error(e); } }); }
+  function authHeaders() { return session && session.access_token ? { Authorization: 'Bearer ' + session.access_token } : {}; }
+  function errObj(message, code, status) { return { message: message || 'Request failed', code: code || '', details: null, hint: null, status: status || 0 }; }
+
+  async function call(body) {
+    let res;
+    try {
+      res = await fetch(API, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()), body: JSON.stringify(body), cache: 'no-store', credentials: 'same-origin' });
+    } catch (e) {
+      return { data: null, error: errObj('Failed to fetch', 'NETWORK', 0), status: 0 };
+    }
+    let json = null;
+    try { json = await res.json(); } catch (_) { json = null; }
+    if (!res.ok || (json && json.error)) {
+      const e = (json && json.error) || {};
+      if (res.status === 401 && session && body.kind !== 'auth') { saveSession(null); setTimeout(() => emit('SIGNED_OUT', null), 0); }
+      return { data: null, error: errObj(e.message || ('HTTP ' + res.status), e.code, res.status), status: res.status };
+    }
+    return { data: json ? json.data : null, count: json && 'count' in json ? json.count : null, error: null, status: res.status };
+  }
+
+  // ---------------- query builder (same chain style as supabase-js)
+  class Query {
+    constructor(table) { this.q = { kind: 'query', table, op: 'select', columns: '*', filters: [], order: [] }; this._single = null; }
+    select(columns, opts) {
+      if (this.q.op === 'select') { this.q.columns = columns || '*'; if (opts && opts.count) this.q.count = opts.count; if (opts && opts.head) this.q.head = true; }
+      else { this.q.returning = true; this.q.columns = columns || '*'; }
+      return this;
+    }
+    insert(values) { this.q.op = 'insert'; this.q.values = values; return this; }
+    upsert(values, opts) { this.q.op = 'upsert'; this.q.values = values; if (opts && opts.onConflict) this.q.onConflict = opts.onConflict; if (opts && opts.ignoreDuplicates) this.q.ignoreDuplicates = true; return this; }
+    update(values) { this.q.op = 'update'; this.q.values = values; return this; }
+    delete() { this.q.op = 'delete'; return this; }
+    _f(c, op, v) { this.q.filters.push([c, op, v === undefined ? null : v]); return this; }
+    eq(c, v) { return this._f(c, 'eq', v); }
+    neq(c, v) { return this._f(c, 'neq', v); }
+    gt(c, v) { return this._f(c, 'gt', v); }
+    gte(c, v) { return this._f(c, 'gte', v); }
+    lt(c, v) { return this._f(c, 'lt', v); }
+    lte(c, v) { return this._f(c, 'lte', v); }
+    like(c, v) { return this._f(c, 'like', v); }
+    ilike(c, v) { return this._f(c, 'ilike', v); }
+    in(c, v) { return this._f(c, 'in', Array.isArray(v) ? v : v); }
+    is(c, v) { return this._f(c, 'is', v); }
+    contains(c, v) { return this._f(c, 'cs', v); }
+    not(c, op, v) { return this._f(c, 'not.' + op, v); }
+    filter(c, op, v) { return this._f(c, op, v); }
+    match(obj) { Object.keys(obj || {}).forEach(k => this.eq(k, obj[k])); return this; }
+    order(c, opts) { this.q.order.push([c, !(opts && opts.ascending === false), opts && typeof opts.nullsFirst === 'boolean' ? opts.nullsFirst : null]); return this; }
+    limit(n) { this.q.limit = n; return this; }
+    range(from, to) { this.q.offset = from; this.q.limit = Math.max(0, to - from + 1); return this; }
+    single() { this._single = 'single'; return this; }
+    maybeSingle() { this._single = 'maybe'; return this; }
+    abortSignal() { return this; }
+    throwOnError() { this._throw = true; return this; }
+    async _run() {
+      const r = await call(this.q);
+      if (r.error) { if (this._throw) throw r.error; return { data: null, error: r.error, count: null, status: r.status }; }
+      let data = r.data;
+      if (this._single) {
+        const rows = Array.isArray(data) ? data : (data == null ? [] : [data]);
+        if (rows.length > 1 || (this._single === 'single' && rows.length === 0)) {
+          const e = errObj('JSON object requested, multiple (or no) rows returned', 'PGRST116', 406);
+          if (this._throw) throw e; return { data: null, error: e, count: null, status: 406 };
+        }
+        data = rows[0] || null;
+      }
+      return { data, error: null, count: r.count ?? null, status: r.status };
+    }
+    then(ok, fail) { return this._run().then(ok, fail); }
+    catch(fail) { return this._run().catch(fail); }
+    finally(fn) { return this._run().finally(fn); }
+  }
+  class Rpc {
+    constructor(fn, args) { this.fn = fn; this.args = args || {}; this._single = null; }
+    single() { this._single = 'single'; return this; }
+    maybeSingle() { this._single = 'maybe'; return this; }
+    async _run() {
+      const r = await call({ kind: 'rpc', fn: this.fn, args: this.args });
+      if (r.error) return { data: null, error: r.error };
+      let data = r.data;
+      if (this._single && Array.isArray(data)) data = data[0] || null;
+      return { data, error: null };
+    }
+    then(ok, fail) { return this._run().then(ok, fail); }
+    catch(fail) { return this._run().catch(fail); }
+    finally(fn) { return this._run().finally(fn); }
+  }
+
+  // ---------------- login
+  function cleanHash() { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
+  async function boot() {
+    const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    if (h.get('wb_session')) { // email confirmation link
+      saveSession({ access_token: h.get('wb_session'), user: null });
+      cleanHash();
+    } else if (h.get('id_token')) { // back from Google
+      const state = h.get('state') || '';
+      let st = null; try { st = JSON.parse(sessionStorage.getItem('wb_google_state') || 'null'); } catch (_) {}
+      sessionStorage.removeItem('wb_google_state');
+      cleanHash();
+      if (st && st.state === state) {
+        const r = await call({ kind: 'auth', action: 'google', args: { id_token: h.get('id_token'), nonce: st.nonce } });
+        if (r.error) { window.__wbAuthBootError = 'Google sign-in failed: ' + r.error.message; }
+        else { saveSession(r.data.session); validated = true; }
+      }
+    } else if (h.get('wb_recovery')) {
+      const tok = h.get('wb_recovery'); cleanHash();
+      const r = await call({ kind: 'auth', action: 'recovery_check', args: { token: tok } });
+      if (!r.error) { recoveryToken = tok; setTimeout(() => emit('PASSWORD_RECOVERY', { user: r.data.user, access_token: null }), 0); }
+      else window.__wbAuthBootError = r.error.message;
+    } else if (h.get('wb_error') || h.get('error')) {
+      window.__wbAuthBootError = h.get('wb_error') || h.get('error_description') || '';
+      cleanHash();
+    }
+    if (session && session.access_token && !validated) {
+      const r = await call({ kind: 'auth', action: 'session' });
+      if (r.error) { if (r.status === 401) saveSession(null); }
+      else { session.user = r.data.user; saveSession(session); validated = true; }
+    }
+  }
+  function ready() { if (!bootPromise) bootPromise = boot(); return bootPromise; }
+  ready();
+
+  const auth = {
+    async getSession() {
+      await ready();
+      if (window.__wbAuthBootError) { const m = window.__wbAuthBootError; window.__wbAuthBootError = ''; setTimeout(() => { try { setAuthMessage(m, 'error'); } catch (_) {} }, 50); }
+      return { data: { session: recoveryToken ? null : (session && session.user ? session : null) }, error: null };
+    },
+    async getUser() { await ready(); return { data: { user: session && session.user ? session.user : null }, error: null }; },
+    async signInWithPassword({ email, password }) {
+      const r = await call({ kind: 'auth', action: 'login', args: { email, password } });
+      if (r.error) return { data: { user: null, session: null }, error: r.error };
+      saveSession(r.data.session); validated = true;
+      return { data: { user: r.data.session.user, session: r.data.session }, error: null };
+    },
+    async signUp({ email, password, options }) {
+      const r = await call({ kind: 'auth', action: 'signup', args: { email, password, data: (options && options.data) || {} } });
+      if (r.error) return { data: { user: null, session: null }, error: r.error };
+      return { data: { user: r.data.user, session: null }, error: null };
+    },
+    async signInWithOAuth({ provider }) {
+      if (provider !== 'google') return { data: {}, error: errObj('Unsupported provider') };
+      const c = await call({ kind: 'auth', action: 'config' });
+      const cid = c.data && c.data.google_client_id;
+      if (!cid) return { data: {}, error: errObj('Google sign-in is not configured yet. Please sign in with email and password.') };
+      const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+      const st = { state: rnd(), nonce: rnd() };
+      sessionStorage.setItem('wb_google_state', JSON.stringify(st));
+      const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+        client_id: cid, response_type: 'id_token', scope: 'openid email profile', redirect_uri: location.origin + '/', state: st.state, nonce: st.nonce, prompt: 'select_account'
+      }).toString();
+      location.assign(url);
+      return { data: { provider, url }, error: null };
+    },
+    async resetPasswordForEmail(email) {
+      const r = await call({ kind: 'auth', action: 'forgot', args: { email } });
+      return { data: {}, error: r.error };
+    },
+    async updateUser({ password }) {
+      const r = await call({ kind: 'auth', action: 'update_user', args: { password, recovery_token: recoveryToken || undefined } });
+      if (r.error) return { data: { user: null }, error: r.error };
+      recoveryToken = null;
+      return { data: { user: r.data.user }, error: null };
+    },
+    async signOut() {
+      if (session) await call({ kind: 'auth', action: 'logout' });
+      saveSession(null); recoveryToken = null;
+      emit('SIGNED_OUT', null);
+      return { error: null };
+    },
+    onAuthStateChange(cb) { listeners.add(cb); return { data: { subscription: { unsubscribe: () => listeners.delete(cb) } } }; },
+  };
+
+  // ---------------- files
+  const storage = {
+    from(bucket) {
+      return {
+        async upload(path, file, opts) {
+          const fd = new FormData();
+          fd.append('bucket', bucket); fd.append('path', path); fd.append('contentType', (opts && opts.contentType) || file.type || ''); fd.append('file', file, file.name || 'file');
+          try {
+            const res = await fetch(API + '?upload=1', { method: 'POST', headers: authHeaders(), body: fd, credentials: 'same-origin' });
+            const j = await res.json().catch(() => null);
+            if (!res.ok || !j || j.error) return { data: null, error: errObj((j && j.error && j.error.message) || ('HTTP ' + res.status)) };
+            return { data: j.data, error: null };
+          } catch (e) { return { data: null, error: errObj('Failed to fetch') }; }
+        },
+        async createSignedUrl(path, expiresIn) {
+          const r = await call({ kind: 'storage', action: 'sign', bucket, path, expiresIn });
+          return r.error ? { data: null, error: r.error } : { data: { signedUrl: r.data.signedUrl }, error: null };
+        },
+        async download(path) {
+          const fd = new FormData(); fd.append('bucket', bucket); fd.append('path', path);
+          try {
+            const res = await fetch(API + '?download=1', { method: 'POST', headers: authHeaders(), body: fd, credentials: 'same-origin' });
+            if (!res.ok) { const j = await res.json().catch(() => null); return { data: null, error: errObj((j && (j.message || (j.error && j.error.message))) || 'Object not found') }; }
+            return { data: await res.blob(), error: null };
+          } catch (e) { return { data: null, error: errObj('Failed to fetch') }; }
+        },
+        async remove(paths) {
+          const r = await call({ kind: 'storage', action: 'remove', bucket, paths: Array.isArray(paths) ? paths : [paths] });
+          return r.error ? { data: null, error: r.error } : { data: r.data, error: null };
+        },
+      };
+    },
+  };
+
+  // ---------------- "realtime": light polling of the server change log
+  const channels = [];
+  let cursor = 0, polling = false, timer = null;
+  async function pollOnce() {
+    if (polling || !session || !session.access_token) return;
+    const tables = [...new Set(channels.flatMap(ch => ch.handlers.map(h => h.table)))];
+    if (!tables.length) return;
+    polling = true;
+    try {
+      const r = await call({ kind: 'poll', since: cursor, tables });
+      if (!r.error && r.data) {
+        cursor = r.data.cursor || cursor;
+        for (const ev of r.data.events || []) {
+          for (const ch of channels) for (const h of ch.handlers) {
+            if (h.table !== ev.table) continue;
+            if (h.event !== '*' && h.event !== ev.eventType) continue;
+            try { h.cb({ schema: 'public', table: ev.table, eventType: ev.eventType, new: ev.new || {}, old: ev.old || {}, commit_timestamp: new Date().toISOString() }); } catch (e) { console.error(e); }
+          }
+        }
+      }
+    } finally { polling = false; }
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => { await pollOnce(); schedule(); }, document.visibilityState === 'visible' ? 4000 : 20000);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && channels.length) { pollOnce(); schedule(); } });
+  function channel(name) {
+    const ch = { name, handlers: [],
+      on(type, filter, cb) { if (type === 'postgres_changes' && filter && filter.table) ch.handlers.push({ table: filter.table, event: filter.event || '*', cb }); return ch; },
+      subscribe(cb) { channels.push(ch); if (!cursor) call({ kind: 'poll', since: 0, tables: [] }).then(r => { if (r.data) cursor = r.data.cursor || 0; }); schedule(); if (cb) setTimeout(() => cb('SUBSCRIBED'), 0); return ch; },
+      unsubscribe() { const i = channels.indexOf(ch); if (i >= 0) channels.splice(i, 1); return Promise.resolve('ok'); },
+    };
+    return ch;
+  }
+
+  window.wbCreateClient = function () {
+    return {
+      from: (t) => new Query(t),
+      rpc: (fn, args) => new Rpc(fn, args),
+      auth, storage, channel,
+      removeChannel: (ch) => ch && ch.unsubscribe ? ch.unsubscribe() : Promise.resolve('ok'),
+    };
+  };
+})();
+</script>
   <!-- Export: Excel, PDF, Screenshot -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -7216,8 +7490,8 @@ ON CONFLICT DO NOTHING;</code>
 const SUPABASE_URL = 'https://xcmpsmydlgtvegqtokez.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjbXBzbXlkbGd0dmVncXRva2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4NTI1NjAsImV4cCI6MjA5NzQyODU2MH0.opac4K11jP9O85PqsZV5BWD08oaaZ2OehQrvp2R_wsY';
 
-const { createClient } = supabase;
-const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Data now lives on AMS hosting (MySQL). SUPABASE_URL/ANON are only kept for the Gemini writing assistant edge function.
+const sb = wbCreateClient();
 
 // Helper: format tanggal ke YYYY-MM-DD
 function todayStr() {
@@ -12272,7 +12546,7 @@ async function wbRolloverSchedule() {
 }
 
 // ── Push notifications (To Do + Work Talk) ─────────────────────────
-const WB_PUSH_FN = SUPABASE_URL + '/functions/v1/push-notify';
+const WB_PUSH_FN = new URL('api.php?push=key', location.href).href;
 function wbPushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function wbB64ToUint8(b64) {
   const pad = '='.repeat((4 - b64.length % 4) % 4);
@@ -12281,7 +12555,7 @@ function wbB64ToUint8(b64) {
 }
 async function wbPushPublicKey() {
   try { const c = localStorage.getItem('wb_push_pk'); if (c) return c; } catch (e) {}
-  const r = await fetch(WB_PUSH_FN, { headers: { Authorization: 'Bearer ' + SUPABASE_ANON_KEY, apikey: SUPABASE_ANON_KEY } });
+  const r = await fetch(WB_PUSH_FN, { cache: 'no-store' });
   const { publicKey } = await r.json();
   try { localStorage.setItem('wb_push_pk', publicKey); } catch (e) {}
   return publicKey;
