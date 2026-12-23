@@ -4,12 +4,12 @@
 // Foto selfie disimpan di hosting ptams.id, Supabase hanya simpan link.
 //  - action=upload       : simpan 1 foto (user WorkBoard yang login)
 //  - action=delete_month : hapus semua foto 1 bulan (khusus Owner)
-// Keamanan: setiap request wajib membawa token login WorkBoard (Supabase),
-// lalu token dicek langsung ke server Supabase.
+// Keamanan: setiap request wajib membawa token login WorkBoard. Token dicek ke database WorkBoard
+// di hosting AMS (MySQL); token Supabase lama masih diterima sebagai cadangan.
 // ============================================================
 const SB_URL   = 'https://xcmpsmydlgtvegqtokez.supabase.co';
 const SB_ANON  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjbXBzbXlkbGd0dmVncXRva2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4NTI1NjAsImV4cCI6MjA5NzQyODU2MH0.opac4K11jP9O85PqsZV5BWD08oaaZ2OehQrvp2R_wsY';
-const ALLOWED_ORIGINS = ['https://andrikagroup-hue.github.io', 'https://wb.ptams.id'];
+const ALLOWED_ORIGINS = ['https://andrikagroup-hue.github.io', 'https://wb.ptams.id', 'https://wb-new.ptams.id'];
 const MAX_BYTES = 1500000; // maks 1,5 MB per foto
 $BASE_DIR = __DIR__ . '/fotos';
 $BASE_URL = 'https://wp.ptams.id/wb-foto/fotos';
@@ -45,17 +45,33 @@ $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION
 if (!preg_match('/^Bearer\s+(\S+)$/', $auth, $m)) out(401, ['error' => 'Login required']);
 $token = $m[1];
 
-// Cek token login ke Supabase
-[$uc, $user] = sb_call('GET', '/auth/v1/user', $token);
-if ($uc !== 200 || empty($user['id'])) out(401, ['error' => 'Invalid session']);
-$uid = preg_replace('/[^a-f0-9]/', '', strtolower($user['id']));
+// Cek token login: utamakan WorkBoard di hosting AMS (MySQL, wb_private), cadangan Supabase lama
+$WB = null; // ['uid'=>..., 'active'=>bool, 'owner'=>bool]
+$wbCfgFile = '/home2/pta45603/wb_private/config.php';
+if (is_file($wbCfgFile) && strlen($token) >= 40) {
+  try {
+    $c = require $wbCfgFile;
+    $pdo = new PDO('mysql:host=localhost;dbname=' . $c['db_name'] . ';charset=utf8mb4', $c['db_user'], $c['db_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec("SET time_zone='+00:00'");
+    $st = $pdo->prepare('SELECT p.id, p.is_active, p.role FROM wb_sessions s JOIN workboard_profiles p ON p.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP(6)');
+    $st->execute([hash('sha256', $token)]);
+    if ($r = $st->fetch(PDO::FETCH_ASSOC)) $WB = ['uid' => $r['id'], 'active' => (int)$r['is_active'] === 1, 'owner' => (int)$r['is_active'] === 1 && $r['role'] === 'owner'];
+  } catch (Throwable $e) { $WB = null; }
+}
+if ($WB) {
+  $uid = preg_replace('/[^a-f0-9]/', '', strtolower($WB['uid']));
+} else {
+  [$uc, $user] = sb_call('GET', '/auth/v1/user', $token);
+  if ($uc !== 200 || empty($user['id'])) out(401, ['error' => 'Invalid session']);
+  $uid = preg_replace('/[^a-f0-9]/', '', strtolower($user['id']));
+}
 
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 $action = $input['action'] ?? '';
 
 if ($action === 'upload') {
-  [$ac, $active] = sb_call('POST', '/rest/v1/rpc/workboard_is_active', $token, new stdClass());
-  if ($ac !== 200 || $active !== true) out(403, ['error' => 'Inactive WorkBoard account']);
+  if ($WB) { if (!$WB['active']) out(403, ['error' => 'Inactive WorkBoard account']); }
+  else { [$ac, $active] = sb_call('POST', '/rest/v1/rpc/workboard_is_active', $token, new stdClass()); if ($ac !== 200 || $active !== true) out(403, ['error' => 'Inactive WorkBoard account']); }
 
   $date = $input['date'] ?? '';
   $kind = ($input['kind'] ?? '') === 'out' ? 'out' : 'in';
@@ -77,8 +93,8 @@ if ($action === 'upload') {
 }
 
 if ($action === 'delete_month') {
-  [$oc, $isOwner] = sb_call('POST', '/rest/v1/rpc/workboard_is_owner', $token, new stdClass());
-  if ($oc !== 200 || $isOwner !== true) out(403, ['error' => 'Owner only']);
+  if ($WB) { if (!$WB['owner']) out(403, ['error' => 'Owner only']); }
+  else { [$oc, $isOwner] = sb_call('POST', '/rest/v1/rpc/workboard_is_owner', $token, new stdClass()); if ($oc !== 200 || $isOwner !== true) out(403, ['error' => 'Owner only']); }
   $month = $input['month'] ?? '';
   if (!preg_match('/^\d{4}-\d{2}$/', $month)) out(400, ['error' => 'Bad month']);
   $dir = $BASE_DIR . '/' . $month;
