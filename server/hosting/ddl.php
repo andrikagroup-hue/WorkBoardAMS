@@ -3,7 +3,7 @@
 // Aman dijalankan berulang (CREATE TABLE IF NOT EXISTS).
 declare(strict_types=1);
 function wb_ddl(): array {
-  $S = require __DIR__ . '/schema.php';
+  $S = require (is_file(__DIR__ . '/schema.php') ? __DIR__ . '/schema.php' : dirname(__DIR__) . '/wb_app/schema.php');
   $map = ['uuid' => 'CHAR(36)', 'text' => 'LONGTEXT', 'date' => 'DATE', 'time' => 'TIME', 'ts' => 'DATETIME(6)', 'bool' => 'TINYINT(1)', 'int' => 'INT', 'float' => 'DOUBLE', 'num' => 'DECIMAL(30,6)', 'json' => 'LONGTEXT', 'textarr' => 'LONGTEXT'];
   $keyText = ['online_presence' => ['user_name' => 'VARCHAR(191)'], 'push_subscriptions' => ['endpoint' => 'VARCHAR(700)', 'user_name' => 'VARCHAR(191)'],
     'vault_keys' => ['user_name' => 'VARCHAR(191)'], 'workboard_kpi_entries' => ['period' => 'VARCHAR(32)', 'role_key' => 'VARCHAR(64)'],
