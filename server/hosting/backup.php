@@ -4,12 +4,16 @@
 //  - files-YYYYmmdd.zip (tiap Minggu): semua lampiran (file) — hanya di server.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
+ini_set('memory_limit', '512M');
 $cfg = require __DIR__ . '/config.php';
 $dir = __DIR__ . '/backups'; if (!is_dir($dir)) mkdir($dir, 0700, true);
 $pdo = new PDO('mysql:host=' . ($cfg['db_host'] ?? 'localhost') . ';dbname=' . $cfg['db_name'] . ';charset=utf8mb4', $cfg['db_user'], $cfg['db_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec("SET time_zone='+00:00'");
+$pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false); // baris besar (foto lama) dibaca satu per satu
 $stamp = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Ymd-His');
 $sqlFile = "$dir/workboard-$stamp.sql";
+register_shutdown_function(function () use ($sqlFile) { if (is_file($sqlFile)) @unlink($sqlFile); }); // dump mentah tidak pernah tertinggal
+foreach (glob("$dir/workboard-*.sql") ?: [] as $old) @unlink($old);
 $f = fopen($sqlFile, 'w');
 fwrite($f, "-- WorkBoard AMS backup " . $stamp . " WIB\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET time_zone='+00:00';\n\n");
 $counts = [];
@@ -22,6 +26,7 @@ foreach ($pdo->query('SHOW FULL TABLES WHERE Table_type="BASE TABLE"')->fetchAll
     $vals = array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote((string)$v), array_values($row));
     fwrite($f, "INSERT INTO `$t` VALUES(" . implode(',', $vals) . ");\n"); $n++;
   }
+  $st->closeCursor();
   fwrite($f, "\n"); $counts[$t] = $n;
 }
 fwrite($f, "SET FOREIGN_KEY_CHECKS=1;\n-- rows: " . json_encode($counts) . "\n");
