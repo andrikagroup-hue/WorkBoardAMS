@@ -9,18 +9,29 @@ $cfg = require __DIR__ . '/config.php';
 putenv('WB_API_NO_RUN=1'); putenv('WB_CONFIG=' . __DIR__ . '/config.php');
 require $cfg['app_dir'] . '/api.php';
 
-function fetch_export(): array {
-  if (getenv('WB_EXPORT_FILE')) return json_decode((string)file_get_contents(getenv('WB_EXPORT_FILE')), true, 512, JSON_BIGINT_AS_STRING);
+function export_call(array $body) {
   $c = cfg();
   $ch = curl_init(rtrim($c['supabase_url'], '/') . '/rest/v1/rpc/workboard_export_all');
   curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 180,
     CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'apikey: ' . $c['supabase_key'], 'Authorization: Bearer ' . $c['supabase_key']],
-    CURLOPT_POSTFIELDS => json_encode(['p_secret' => $c['export_secret']])]);
+    CURLOPT_POSTFIELDS => json_encode(['p_secret' => $c['export_secret']] + $body)]);
   $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
   if ($code !== 200) throw new RuntimeException("Export gagal HTTP $code: " . substr((string)$raw, 0, 300));
   $d = json_decode((string)$raw, true, 512, JSON_BIGINT_AS_STRING);
-  if (!is_array($d) || !isset($d['tables'])) throw new RuntimeException('Export bukan JSON yang benar');
+  if (!is_array($d)) throw new RuntimeException('Export bukan JSON yang benar');
   return $d;
+}
+function fetch_export(): array { // per bagian, supaya tidak kena batas waktu Supabase (tabel foto lama besar)
+  if (getenv('WB_EXPORT_FILE')) return json_decode((string)file_get_contents(getenv('WB_EXPORT_FILE')), true, 512, JSON_BIGINT_AS_STRING);
+  $meta = export_call(['p_part' => 'meta']);
+  $src = ['tables' => [], 'auth_users' => $meta['auth_users'], 'storage' => $meta['storage'], 'counts' => $meta['counts']];
+  foreach ($meta['counts'] as $t => $n) {
+    $rows = []; $step = $t === 'attendance_backup_before_20261029' ? 3 : ($t === 'attendance' ? 20 : 500);
+    for ($off = 0; $off < $n; $off += $step) $rows = array_merge($rows, export_call(['p_part' => $t, 'p_offset' => $off, 'p_limit' => $step]));
+    if (count($rows) !== (int)$n) throw new RuntimeException("Jumlah baris $t tidak cocok saat ekspor (" . count($rows) . " vs $n)");
+    $src['tables'][$t] = $rows;
+  }
+  return $src;
 }
 function conv_row(string $t, array $r): array {
   $out = [];
